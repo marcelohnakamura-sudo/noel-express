@@ -1,0 +1,29 @@
+{
+  "versao": 1,
+  "frasePadrao": "Muito bem, {nome}! Você achou o presente!",
+  "nomes": [
+    "Maria Eduarda",
+    "Kauê",
+    "Thalyta",
+    "Ýago",
+    "Heitor",
+    "Ícaro",
+    "João Pedro",
+    "Enzo Gabriel",
+    "Maitê",
+    "Davi Lucca",
+    "Ayla",
+    "Gael",
+    "Benício",
+    "Anthony",
+    "Isis"
+  ],
+  "porQueEssesNomes": "Compostos frequentes (Maria Eduarda, João Pedro, Enzo Gabriel, Davi Lucca), acento e ditongo (Kauê, Maitê, Ícaro, Benício), grafias com y/th/h mudo (Thalyta, Ýago, Heitor), nomes curtos que somem na frase (Gael, Ayla, Isis) e um nome de origem inglesa muito comum no Brasil (Anthony).",
+  "trechoNarracao": "Ho, ho, ho! Os duendes estavam tão animados arrumando o trenó que deixaram cair presentes por todo canto! Eu preciso de alguém com olhos bem espertos para me ajudar a encontrar. Você topa?",
+  "emenda": {
+    "antes": "Os duendes deixaram cair presentes por todo canto! Eu preciso de alguém com olhos bem espertos.",
+    "frase": "Muito bem, {nome}!",
+    "nomes": ["Maria Eduarda", "Kauê", "Thalyta"],
+    "comoFunciona": "A narração e a frase com o nome são geradas SEPARADAMENTE e coladas pelo mesmo processo do vídeo real (corte de silêncio, loudnorm, pausa de 0,25 s). É o teste da emenda, o risco nº 1."
+  }
+}

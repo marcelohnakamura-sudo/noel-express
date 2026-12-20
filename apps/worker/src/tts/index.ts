@@ -26,7 +26,7 @@ export class TTSFalso implements ProvedorTTS {
     await ffmpeg([
       "-f", "lavfi", "-i", `sine=f=${freq}:d=${dur.toFixed(3)}:sample_rate=24000`,
       "-af", "tremolo=f=5:d=0.7,volume=0.5,adelay=120,apad=pad_dur=0.12",
-      "-ac", "1", destino,
+      "-ac", "1", "-f", "wav", destino,
     ]);
   }
 }

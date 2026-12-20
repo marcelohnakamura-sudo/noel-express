@@ -26,7 +26,10 @@ src/
 │   ├── plano.ts           # funções puras: encaixe no slot (atempo/fallback) e comando de mix (testadas)
 │   ├── clipe.ts           # corte de silêncio + loudnorm, depois atempo + fades
 │   └── renderizar.ts      # render de um pedido, ponta a ponta, com conferência da saída
-├── tts/index.ts           # adaptador de TTS (hoje: "falso") + cache determinístico no storage
+├── tts/
+│   ├── index.ts           # interface de TTS, provedor "falso" e cache determinístico no storage
+│   ├── provedores/        # ElevenLabs, Azure e OpenAI (candidatos do teste cego; o vencedor vira produção na E2)
+│   └── teste-cego.ts      # plano do teste cego de voz (funções puras, testadas)
 ├── storage/index.ts       # adaptador de storage (hoje: "disco"; S3 no go-live)
 └── cli/                   # ferramentas de linha de comando (abaixo)
 ```
@@ -50,6 +53,8 @@ pnpm --filter @noel/worker master:conferir
 ```bash
 pnpm --filter @noel/worker renderizar --nome "Maria Eduarda" --presenteador "Vovó e Vovô"
 ```
+
+Teste cego de voz (docs/teste-cego-voz/): `pnpm --filter @noel/worker teste-voz` mostra o plano sem custo; a geração exige chaves e `--confirmo-custo`.
 
 `--roteiro <versão>` escolhe o manifesto (padrão `dev`, o roteiro provisório em `assets/roteiro-dev`). O vídeo sai em `.render/storage/pedidos/…`.
 
