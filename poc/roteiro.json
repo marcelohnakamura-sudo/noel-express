@@ -1,0 +1,70 @@
+{
+  "_comentario": "Roteiro da prova de conceito. {nome} = primeiro nome da criança (TTS por pedido). {total} = soma dos presentes. 'linha_de' só entra se houver quem presenteia ({de}). 'asset' é o clipe gerado no Muse/Seedance/Veo em poc/assets/; se não existir, o script usa um placeholder.",
+  "formato": { "largura": 720, "altura": 1280, "fps": 30 },
+  "cenas": [
+    {
+      "id": "abertura",
+      "asset": "abertura.mp4",
+      "rotulo": "ABERTURA - Papai Noel",
+      "cor": "0x7a1414",
+      "presentes": 0,
+      "duracao_min": 6,
+      "narracao": ["Ho ho ho! Feliz Natal! Eu preciso de uma ajuda muito especial."]
+    },
+    {
+      "id": "oficina",
+      "asset": "cena1.mp4",
+      "rotulo": "CENA 1 - Oficina",
+      "cor": "0x5a3a1a",
+      "presentes": 1,
+      "duracao_min": 7,
+      "narracao": ["Oi, {nome}! Os duendes perderam presentes pela oficina. Você me ajuda a procurar? Olhe bem entre os brinquedos!"],
+      "linha_de": "E tem um presente aqui que foi escolhido por {de}!"
+    },
+    {
+      "id": "vila",
+      "asset": "cena2.mp4",
+      "rotulo": "CENA 2 - Vila na neve",
+      "cor": "0x1a3a5a",
+      "presentes": 2,
+      "duracao_min": 7,
+      "narracao": ["Agora na vila de neve. Aqui tem dois presentes escondidos, {nome}. Será que você acha os dois?"]
+    },
+    {
+      "id": "estabulo",
+      "asset": "cena3.mp4",
+      "rotulo": "CENA 3 - Estábulo das renas",
+      "cor": "0x4a2a10",
+      "presentes": 1,
+      "duracao_min": 7,
+      "narracao": ["As renas estão comendo feno. Psiu! Olhe no meio do feno."]
+    },
+    {
+      "id": "cozinha",
+      "asset": "cena4.mp4",
+      "rotulo": "CENA 4 - Cozinha dos biscoitos",
+      "cor": "0x6a4a2a",
+      "presentes": 2,
+      "duracao_min": 7,
+      "narracao": ["Que cheirinho de biscoito! Tem mais dois presentes aqui, {nome}. Procure perto dos potes!"]
+    },
+    {
+      "id": "arvore",
+      "asset": "cena5.mp4",
+      "rotulo": "CENA 5 - Árvore de Natal",
+      "cor": "0x0f4a24",
+      "presentes": 1,
+      "duracao_min": 7,
+      "narracao": ["E o último está bem lá no alto da árvore. Achou?"]
+    },
+    {
+      "id": "fechamento",
+      "asset": "fechamento.mp4",
+      "rotulo": "FECHAMENTO - Contagem",
+      "cor": "0x7a1414",
+      "presentes": 0,
+      "duracao_min": 6,
+      "narracao": ["Eram {total} presentes escondidos! Muito obrigado, {nome}. Você é um ajudante de verdade. Feliz Natal!"]
+    }
+  ]
+}
