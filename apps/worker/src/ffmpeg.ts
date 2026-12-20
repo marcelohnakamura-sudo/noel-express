@@ -9,17 +9,34 @@ export class ErroFfmpeg extends Error {
   }
 }
 
+/** Tempo máximo de uma chamada (ms). Um ffmpeg travado não pode prender o worker para sempre. */
+export const TEMPO_LIMITE_FFMPEG_MS = Number(process.env.FFMPEG_TEMPO_LIMITE_MS ?? 10 * 60_000);
+
 /** Executa um binário (ffmpeg/ffprobe) e devolve stdout e stderr; erro inclui o fim do stderr. */
-export function executar(binario: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
+export function executar(
+  binario: string,
+  args: string[],
+  tempoLimiteMs = TEMPO_LIMITE_FFMPEG_MS,
+): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const p = spawn(binario, args, { stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let err = "";
+    let estourou = false;
+    const relogio = setTimeout(() => {
+      estourou = true;
+      p.kill("SIGKILL");
+    }, tempoLimiteMs);
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));
-    p.on("error", reject);
+    p.on("error", (e) => {
+      clearTimeout(relogio);
+      reject(e);
+    });
     p.on("close", (codigo) => {
-      if (codigo === 0) resolve({ stdout: out, stderr: err });
+      clearTimeout(relogio);
+      if (estourou) reject(new ErroFfmpeg(`${binario} passou de ${tempoLimiteMs} ms e foi interrompido`, err));
+      else if (codigo === 0) resolve({ stdout: out, stderr: err });
       else reject(new ErroFfmpeg(`${binario} saiu com código ${codigo}: ${err.slice(-800)}`, err));
     });
   });
