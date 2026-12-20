@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { chaveDoNome, conferirVoz, textoDoSlot, vozesDoRoteiro, type CampoSlot, type Roteiro } from "@noel/core";
 import { ffmpeg, sondar } from "../ffmpeg";
 import type { Storage } from "../storage";
-import { resolverFrase, type ProvedorTTS } from "../tts";
+import { resolverFrase, type ProvedorTTS, type TravaFrase } from "../tts";
 import { finalizarClipe, normalizarClipe } from "./clipe";
 import { argsMix, planejarEncaixe } from "./plano";
 
@@ -44,7 +44,7 @@ export type AoGerarFrase = (r: { caminho: string; vozHash: string; roteiroVersao
 export async function renderizarPedido(
   pedido: PedidoRender,
   roteiro: Roteiro,
-  deps: { storage: Storage; tts: ProvedorTTS; aoGerar?: AoGerarFrase },
+  deps: { storage: Storage; tts: ProvedorTTS; aoGerar?: AoGerarFrase; trava?: TravaFrase },
 ): Promise<ResultadoRender> {
   // D-003: uma voz por vídeo. Nunca gerar com um TTS que não seja a voz do roteiro.
   const erroVoz = conferirVoz(roteiro, deps.tts.vozHash);
@@ -66,7 +66,8 @@ export async function renderizarPedido(
     for (const slot of roteiro.slots) {
       let { texto, fallback } = textoDoSlot(slot, valores);
       for (let tentativa = 0; ; tentativa++) {
-        const frase = await resolverFrase(tts, storage, { roteiro: roteiro.roteiro, slotId: slot.id, texto }, pasta, vozes);
+        // Cache miss (nome novo, D-006): gera aqui mesmo, uma vez só (trava entre instâncias).
+        const frase = await resolverFrase(tts, storage, { roteiro: roteiro.roteiro, slotId: slot.id, texto }, pasta, vozes, { trava: deps.trava });
         if (!frase.deCache && deps.aoGerar) {
           const valor = fallback ? null : valores[slot.campo];
           await deps.aoGerar({

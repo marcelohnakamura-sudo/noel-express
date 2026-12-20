@@ -6,7 +6,7 @@
  * jobs não concluídos entram. Pedido pronto nunca renderiza duas vezes.
  */
 import { hostname } from "node:os";
-import { concluirJob, falharJob, pegarProximoJob, registrarCacheTTS, type Conexao, type JobRender } from "@noel/db";
+import { concluirJob, falharJob, pegarProximoJob, registrarCacheTTS, travaPostgres, type Conexao, type JobRender } from "@noel/db";
 import type { Roteiro } from "@noel/core";
 import { renderizarPedido } from "./render/renderizar";
 import { carregarRoteiro } from "./roteiro";
@@ -39,7 +39,12 @@ export async function processarJob(ctx: Contexto, job: JobRender): Promise<"pron
     const r = await renderizarPedido(
       { nome: job.nomeCrianca, presenteador: job.presenteador ?? undefined, destino: `pedidos/${job.pedidoId}/video.mp4` },
       await roteiro(job.roteiroVersao),
-      { storage: ctx.storage, tts: ctx.tts, aoGerar: async (f) => void (await registrarCacheTTS(ctx.sql, { ...f, origem: "sob_demanda" })) },
+      {
+        storage: ctx.storage,
+        tts: ctx.tts,
+        trava: travaPostgres(ctx.sql),
+        aoGerar: async (f) => void (await registrarCacheTTS(ctx.sql, { ...f, origem: "sob_demanda" })),
+      },
     );
     await concluirJob(ctx.sql, job, { videoCaminho: r.caminho, duracaoMs: r.duracaoMs, tempoMs: r.tempoMs });
     log(ctx.workerId, "render:pronto", {

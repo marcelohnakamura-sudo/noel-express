@@ -1,0 +1,7 @@
+# TTS local DENTRO da imagem do worker (D-006: nome novo gerado no Cloud Run, em CPU).
+# O torch CPU é instalado ANTES, do índice oficial de CPU (sem as bibliotecas de GPU do PyPI,
+# ~2,7 GB a menos): ver infra/worker.Dockerfile.
+chatterbox-tts==0.1.7
+soundfile>=0.12
+# A marca d'água (resemble-perth) ainda importa pkg_resources, que saiu do setuptools 81.
+setuptools<81

@@ -9,7 +9,7 @@ import "./env";
 import { CANAL_FILA, criarConexao, expirarPedidos, pegarProximoJob } from "@noel/db";
 import { log as logBase, processarJob, workerIdPadrao } from "./processar";
 import { criarStorage } from "./storage";
-import { criarTTS } from "./tts";
+import { criarTTSComStorage } from "./tts";
 
 const CONCORRENCIA = Math.max(1, Number(process.env.WORKER_CONCORRENCIA ?? 2));
 const ESPERA_SEM_JOB_MS = 5000;
@@ -17,7 +17,7 @@ const workerId = workerIdPadrao();
 
 const sql = criarConexao(undefined, { max: CONCORRENCIA + 2 });
 const storage = criarStorage();
-const tts = await criarTTS();
+const tts = await criarTTSComStorage(storage);
 let ativo = true;
 const dormindo = new Set<() => void>();
 const acordarTodos = () => dormindo.forEach((f) => f());
@@ -59,4 +59,5 @@ for (const sinal of ["SIGINT", "SIGTERM"] as const) {
 log("worker no ar", { concorrencia: CONCORRENCIA });
 await Promise.all(Array.from({ length: CONCORRENCIA }, (_, i) => laco(i)));
 clearInterval(expirar);
+tts.encerrar?.(); // depois que os renders em andamento terminaram
 await sql.end();

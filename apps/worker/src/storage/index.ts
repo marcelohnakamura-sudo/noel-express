@@ -4,7 +4,7 @@
  * - "supabase": bucket privado do Supabase Storage (D-005), com cache dos arquivos de roteiro
  *   na instância do Cloud Run. Ver ./supabase.ts.
  */
-import { copyFile, mkdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, rename, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { StorageSupabase } from "./supabase";
 
@@ -38,7 +38,11 @@ export class StorageDisco implements Storage {
   async salvar(arquivoLocal: string, caminho: string): Promise<void> {
     const destino = this.absoluto(caminho);
     await mkdir(dirname(destino), { recursive: true });
-    if (resolve(arquivoLocal) !== destino) await copyFile(arquivoLocal, destino);
+    if (resolve(arquivoLocal) === destino) return;
+    // Copia para um temporário e renomeia: quem lê ao mesmo tempo nunca vê arquivo pela metade.
+    const parcial = `${destino}.parcial-${process.pid}-${Date.now()}`;
+    await copyFile(arquivoLocal, parcial);
+    await rename(parcial, destino);
   }
 }
 

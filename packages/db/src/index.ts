@@ -3,6 +3,7 @@ import postgres from "postgres";
 export * from "./pedidos";
 export * from "./fila";
 export * from "./tts-cache";
+export * from "./travas";
 
 /** Cliente Postgres compartilhado entre web e worker. */
 /**

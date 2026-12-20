@@ -18,7 +18,7 @@ import { timingSafeEqual } from "node:crypto";
 import { criarConexao, expirarPedidos } from "@noel/db";
 import { drenarFila, log as logBase, workerIdPadrao, type Contexto } from "./processar";
 import { criarStorage } from "./storage";
-import { criarTTS } from "./tts";
+import { criarTTSComStorage } from "./tts";
 
 const TOKEN = process.env.WORKER_TOKEN ?? "";
 if (TOKEN.length < 32) throw new Error("WORKER_TOKEN ausente ou curto demais (mínimo 32 caracteres; gere com: openssl rand -hex 32)");
@@ -32,7 +32,9 @@ const PRAZO_MS = Number(process.env.WORKER_PRAZO_MS ?? 12 * 60_000);
 const MAX_JOBS = Number(process.env.WORKER_MAX_JOBS_POR_CHAMADA ?? 20);
 
 const workerId = workerIdPadrao();
-const ctx: Contexto = { sql: criarConexao(undefined, { max: 3 }), storage: criarStorage(), tts: await criarTTS(), workerId };
+const storage = criarStorage();
+// D-006: com TTS_PROVEDOR=local, nome novo é gerado aqui (modelo carregado uma vez por instância).
+const ctx: Contexto = { sql: criarConexao(undefined, { max: 4 }), storage, tts: await criarTTSComStorage(storage), workerId };
 const log = (msg: string, extra: Record<string, unknown> = {}) => logBase(workerId, msg, extra);
 
 function autorizado(req: IncomingMessage): boolean {
@@ -73,5 +75,8 @@ const servidor = createServer(async (req, res) => {
 servidor.listen(PORTA, () => log("worker http no ar", { porta: PORTA }));
 process.on("SIGTERM", () => {
   // O Cloud Run manda SIGTERM ao desligar a instância; a requisição em andamento termina antes.
-  servidor.close(() => void ctx.sql.end().finally(() => process.exit(0)));
+  servidor.close(() => {
+    ctx.tts.encerrar?.();
+    void ctx.sql.end().finally(() => process.exit(0));
+  });
 });

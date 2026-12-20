@@ -9,7 +9,7 @@ import postgres from "postgres";
 import {
   concluirJob, confirmarPagamento, criarPedido, expirarPedidos, falharJob,
   pegarProximoJob, reenfileirar, registrarCobranca, registrarEvento, buscarPedido, registrarCacheTTS, resumoCacheTTS,
-  listarPedidosDoEmail, buscarPedidoDoEmail,
+  listarPedidosDoEmail, buscarPedidoDoEmail, travaPostgres,
 } from "./index";
 import { migrar } from "./migrar";
 
@@ -135,5 +135,32 @@ describe("banco (pedidos e fila)", { skip: !URL && "DATABASE_URL_TESTE não defi
     assert.equal(await buscarPedidoDoEmail(sql, id, "outra@exemplo.com"), null);
     assert.equal(await buscarPedidoDoEmail(sql, "nao-e-uuid", "pai@exemplo.com"), null);
     assert.equal((await listarPedidosDoEmail(sql, "outra@exemplo.com")).length, 0);
+  });
+  test("trava entre instâncias (D-006): mesma frase em fila, frases diferentes em paralelo", async () => {
+    // Duas "instâncias" = duas conexões independentes ao mesmo banco.
+    const outra = postgres(URL!, { onnotice: () => {}, connection: { search_path: schema }, max: 2 });
+    try {
+      const eventos: string[] = [];
+      const trabalho = (nome: string) => async () => {
+        eventos.push(`${nome}:inicio`);
+        await new Promise((r) => setTimeout(r, 200));
+        eventos.push(`${nome}:fim`);
+        return nome;
+      };
+      const t1 = travaPostgres(sql);
+      const t2 = travaPostgres(outra);
+      const r = await Promise.all([t1("tts:thalyta", trabalho("a")), t2("tts:thalyta", trabalho("b"))]);
+      assert.deepEqual(r, ["a", "b"]);
+      assert.deepEqual(eventos.map((e) => e.split(":")[1]), ["inicio", "fim", "inicio", "fim"], "a mesma frase nunca gera em paralelo");
+
+      eventos.length = 0;
+      await Promise.all([t1("tts:kalebe", trabalho("c")), t2("tts:maria", trabalho("d"))]);
+      assert.deepEqual(eventos.slice(0, 2).map((e) => e.split(":")[1]), ["inicio", "inicio"], "frases diferentes não esperam");
+
+      await assert.rejects(t1("tts:erro", async () => { throw new Error("modelo caiu"); }), /modelo caiu/);
+      assert.equal(await t2("tts:erro", async () => "liberada"), "liberada", "erro solta a trava");
+    } finally {
+      await outra.end();
+    }
   });
 });

@@ -8,7 +8,9 @@
 tmp
 apps/web
 docs
-scripts
+scripts/*
+!scripts/tts-local
+scripts/tts-local/.venv
 **/*.mp4
 **/*.mov
 **/*.webm
