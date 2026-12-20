@@ -1,22 +1,21 @@
 import { join } from "node:path";
 import { ffmpeg, sondar } from "../ffmpeg";
 import { FADE_MS } from "./plano";
+import { filtroVoz } from "./voz";
 
 /**
- * 1ª passada: corta silêncio das pontas e normaliza a loudness para o alvo do roteiro.
- * Saída: WAV 48 kHz estéreo.
+ * 1ª passada: corta silêncio das pontas, aplica a cadeia de voz do roteiro (a MESMA da
+ * narração) e normaliza a loudness para o alvo. Saída: WAV 48 kHz estéreo.
  */
-export async function normalizarClipe(entrada: string, alvoLufs: number, pasta: string, nome: string): Promise<{ arquivo: string; duracaoMs: number }> {
+export async function normalizarClipe(
+  entrada: string,
+  alvoLufs: number,
+  pasta: string,
+  nome: string,
+  cadeiaVoz?: string,
+): Promise<{ arquivo: string; duracaoMs: number }> {
   const saida = join(pasta, `${nome}.norm.wav`);
-  const corte = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02";
-  await ffmpeg([
-    "-i", entrada,
-    // aresample ANTES do loudnorm: no ffmpeg 6.1, "areverse → loudnorm → aresample" pode travar
-    // para sempre (visto com áudio de 24 kHz). Reamostrar antes evita o travamento; o de depois
-    // traz de volta a 48 kHz (o loudnorm dinâmico sai a 192 kHz).
-    "-af", `${corte},areverse,${corte},areverse,aresample=48000,loudnorm=I=${alvoLufs}:TP=-1.5:LRA=11,aresample=48000`,
-    "-ac", "2", "-c:a", "pcm_s16le", saida,
-  ]);
+  await ffmpeg(["-i", entrada, "-af", filtroVoz(alvoLufs, cadeiaVoz), "-ac", "2", "-c:a", "pcm_s16le", saida]);
   return { arquivo: saida, duracaoMs: (await sondar(saida)).duracaoMs };
 }
 

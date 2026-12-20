@@ -55,6 +55,13 @@ export interface Roteiro {
      * inicial). Vazio = mistura proibida.
      */
     vozesCompativeis?: string[];
+    /**
+     * Cadeia de tratamento da VOZ (filtro do ffmpeg: EQ, compressão, ambiente), aplicada
+     * IGUAL nos segmentos da narração (narracao:montar) e nas frases-slot (render), antes
+     * do loudnorm. Mesma cadeia nos dois lados = emenda menos perceptível (D-004).
+     * Ex.: "highpass=f=70,acompressor=threshold=-18dB:ratio=2,aecho=0.8:0.5:30:0.08".
+     */
+    cadeiaVoz?: string;
   };
   /** Caminho do master (vídeo sem áudio) no storage. */
   master: string;

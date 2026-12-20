@@ -1,0 +1,393 @@
+{
+  "_leia": "Roteiro da narração premium segmentado (D-004). Cada 'fala' vira UM arquivo gerado no Magnific com o nome <id>.wav (ou .mp3). Instruções em docs/narracao-magnific.md. Texto é RASCUNHO: aprovação do dono antes de gerar.",
+  "roteiro": "v1",
+  "status": "rascunho",
+  "voz": {
+    "plataforma": "magnific-elevenlabs",
+    "modelo": null,
+    "voz": null,
+    "stability": null,
+    "similarityBoost": null,
+    "useSpeakerBoost": null,
+    "speed": null
+  },
+  "sequencia": [
+    {
+      "tipo": "fala",
+      "id": "010-abertura-oi",
+      "cena": "abertura",
+      "texto": "[laughs] Ho, ho, ho! Olá! Que bom que você veio!",
+      "labios": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "020-abertura-problema",
+      "cena": "abertura",
+      "texto": "[warmly] Eu estou com um probleminha aqui na oficina... e acho que só você pode me ajudar.",
+      "labios": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 900
+    },
+    {
+      "tipo": "slot",
+      "slot": "chamado-nome",
+      "janelaMs": 1600,
+      "nota": "\"{nome}!\": abre a cena do chamado. Manter a trilha tocando por baixo, sem pausa musical."
+    },
+    {
+      "tipo": "pausa",
+      "ms": 350
+    },
+    {
+      "tipo": "fala",
+      "id": "030-chamado-duendes",
+      "cena": "chamado",
+      "texto": "Os duendes estavam tão animados arrumando o trenó que deixaram cair presentes por todo canto!",
+      "referencia": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 500
+    },
+    {
+      "tipo": "fala",
+      "id": "040-chamado-missao",
+      "cena": "chamado",
+      "texto": "Eu preciso de alguém com olhos bem espertos para me ajudar a encontrar todos eles. Você topa?",
+      "referencia": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 700
+    },
+    {
+      "tipo": "fala",
+      "id": "050-chamado-vamos",
+      "cena": "chamado",
+      "texto": "[excited] Então vamos lá! Fique de olho em cada cantinho, combinado?"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 1200
+    },
+    {
+      "tipo": "fala",
+      "id": "110-caca1-oficina",
+      "cena": "caca-1",
+      "texto": "Olha só onde nós estamos: a oficina dos brinquedos!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "120-caca1-procure",
+      "cena": "caca-1",
+      "texto": "[curious] Procure bem... tem presente escondido aqui!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 12000,
+      "nota": "procura: só trilha e efeitos; a criança olha a cena. É a alavanca da duração total do vídeo."
+    },
+    {
+      "tipo": "fala",
+      "id": "130-caca1-achou",
+      "cena": "caca-1",
+      "texto": "Achou? [laughs] Aqui estão eles!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 1200
+    },
+    {
+      "tipo": "fala",
+      "id": "210-caca2-cozinha",
+      "cena": "caca-2",
+      "texto": "Agora vamos para a cozinha. Os biscoitos acabaram de sair do forno... hum, que cheirinho bom!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "220-caca2-procure",
+      "cena": "caca-2",
+      "texto": "[whispers] Será que tem algum presente escondido entre as forminhas?"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 12000,
+      "nota": "procura: só trilha e efeitos; a criança olha a cena. É a alavanca da duração total do vídeo."
+    },
+    {
+      "tipo": "fala",
+      "id": "230-caca2-achou",
+      "cena": "caca-2",
+      "texto": "[excited] Isso mesmo! Você tem olhos de águia!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 1200
+    },
+    {
+      "tipo": "fala",
+      "id": "310-caca3-renas",
+      "cena": "caca-3",
+      "texto": "Agora, bem devagarinho, vamos visitar as renas. Elas estão descansando para a grande viagem.",
+      "referencia": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "320-caca3-procure",
+      "cena": "caca-3",
+      "texto": "Procure perto do feno... e atrás da rena Floquinho!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 12000,
+      "nota": "procura: só trilha e efeitos; a criança olha a cena. É a alavanca da duração total do vídeo."
+    },
+    {
+      "tipo": "fala",
+      "id": "330-caca3-achou",
+      "cena": "caca-3",
+      "texto": "[laughs] Olha só, a Floquinho estava sentada em cima de um!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 500
+    },
+    {
+      "tipo": "slot",
+      "slot": "elogio-meio",
+      "janelaMs": 2000,
+      "nota": "\"Muito bem, {nome}!\": um sino suave (efeitos) 150 ms antes ajuda a mascarar a emenda."
+    },
+    {
+      "tipo": "pausa",
+      "ms": 300
+    },
+    {
+      "tipo": "fala",
+      "id": "340-meio-melhor-ajudante",
+      "cena": "caca-3",
+      "texto": "Você é o melhor ajudante que eu já tive!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 1200
+    },
+    {
+      "tipo": "fala",
+      "id": "410-caca4-embrulhos",
+      "cena": "caca-4",
+      "texto": "Agora vamos para a sala dos embrulhos. Cuidado para não tropeçar nas fitas!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "420-caca4-procure",
+      "cena": "caca-4",
+      "texto": "[curious] Tem tanto papel colorido aqui... será que algum presente ficou escondido?"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 12000,
+      "nota": "procura: só trilha e efeitos; a criança olha a cena. É a alavanca da duração total do vídeo."
+    },
+    {
+      "tipo": "fala",
+      "id": "430-caca4-achou",
+      "cena": "caca-4",
+      "texto": "Aí está! [laughs] Bem escondidinho!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 600
+    },
+    {
+      "tipo": "fala",
+      "id": "440-presenteador-bilhete",
+      "cena": "caca-4",
+      "texto": "E olha este aqui... tem um bilhete!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "slot",
+      "slot": "presenteador",
+      "janelaMs": 3400,
+      "nota": "\"Um presente muito especial de {presenteador}.\" Sem presenteador, entra o fallback do slot."
+    },
+    {
+      "tipo": "pausa",
+      "ms": 1200
+    },
+    {
+      "tipo": "fala",
+      "id": "510-caca5-neve",
+      "cena": "caca-5",
+      "texto": "Vamos lá fora, perto do trenó. Brrr... que frio!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "520-caca5-procure",
+      "cena": "caca-5",
+      "texto": "Procure na neve, bem pertinho dos esquis do trenó.",
+      "referencia": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 12000,
+      "nota": "procura: só trilha e efeitos; a criança olha a cena. É a alavanca da duração total do vídeo."
+    },
+    {
+      "tipo": "fala",
+      "id": "530-caca5-achou",
+      "cena": "caca-5",
+      "texto": "[excited] Encontramos! Você é demais!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 1200
+    },
+    {
+      "tipo": "fala",
+      "id": "610-caca6-arvore",
+      "cena": "caca-6",
+      "texto": "Por último, a minha sala favorita: a da grande árvore de Natal.",
+      "referencia": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "620-caca6-procure",
+      "cena": "caca-6",
+      "texto": "[whispers] Os últimos presentes estão aqui... olhe entre os galhos e as luzinhas."
+    },
+    {
+      "tipo": "pausa",
+      "ms": 12000,
+      "nota": "procura: só trilha e efeitos; a criança olha a cena. É a alavanca da duração total do vídeo."
+    },
+    {
+      "tipo": "fala",
+      "id": "630-caca6-achou",
+      "cena": "caca-6",
+      "texto": "[laughs] Aqui estão! Missão cumprida!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 1200
+    },
+    {
+      "tipo": "fala",
+      "id": "710-fechamento-gracas",
+      "cena": "fechamento",
+      "texto": "Graças a você, encontramos todos os presentes!",
+      "labios": true
+    },
+    {
+      "tipo": "pausa",
+      "ms": 400
+    },
+    {
+      "tipo": "fala",
+      "id": "720-fechamento-contagem",
+      "cena": "fechamento",
+      "texto": "Eram {contagem} presentes escondidos! Você contou todos?",
+      "labios": true,
+      "nota": "Trocar {contagem} pelo número POR EXTENSO (ex.: catorze) quando as cenas forem fechadas; tem de bater com contagemFalada do roteiro."
+    },
+    {
+      "tipo": "pausa",
+      "ms": 900
+    },
+    {
+      "tipo": "fala",
+      "id": "730-despedida-entregar",
+      "cena": "fechamento",
+      "texto": "[warmly] Agora eu já posso entregar tudo a tempo."
+    },
+    {
+      "tipo": "pausa",
+      "ms": 600
+    },
+    {
+      "tipo": "slot",
+      "slot": "despedida-nome",
+      "janelaMs": 2200,
+      "nota": "\"Feliz Natal, {nome}!\": plano sem boca visível. Trilha sobe levemente aqui."
+    },
+    {
+      "tipo": "pausa",
+      "ms": 500
+    },
+    {
+      "tipo": "fala",
+      "id": "740-despedida-ate-logo",
+      "cena": "fechamento",
+      "texto": "[laughs] Ho, ho, ho! Até o ano que vem!"
+    },
+    {
+      "tipo": "pausa",
+      "ms": 2500,
+      "nota": "cauda: trilha fecha"
+    }
+  ],
+  "testeEmenda": {
+    "nomes": [
+      "Maria Eduarda",
+      "Kauê",
+      "Thalyta",
+      "Heitor",
+      "Enzo Gabriel",
+      "Ayla"
+    ],
+    "trechos": [
+      {
+        "id": "chamado",
+        "antes": "020-abertura-problema",
+        "slot": "chamado-nome",
+        "depois": "030-chamado-duendes"
+      },
+      {
+        "id": "meio",
+        "antes": "330-caca3-achou",
+        "slot": "elogio-meio",
+        "depois": "340-meio-melhor-ajudante"
+      },
+      {
+        "id": "despedida",
+        "antes": "730-despedida-entregar",
+        "slot": "despedida-nome",
+        "depois": "740-despedida-ate-logo"
+      }
+    ]
+  }
+}

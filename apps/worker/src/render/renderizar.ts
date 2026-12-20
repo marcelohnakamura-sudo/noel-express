@@ -74,7 +74,7 @@ export async function renderizarPedido(
             campo: slot.campo, nomeChave: valor ? chaveDoNome(valor) : null, texto,
           }).catch(() => {}); // o índice do cache nunca derruba um render
         }
-        const norm = await normalizarClipe(frase.arquivo, roteiro.audio.loudnessAlvoLufs, pasta, `${slot.id}-${tentativa}`);
+        const norm = await normalizarClipe(frase.arquivo, roteiro.audio.loudnessAlvoLufs, pasta, `${slot.id}-${tentativa}`, roteiro.audio.cadeiaVoz);
         const plano = planejarEncaixe(norm.duracaoMs, slot);
         if (plano.acao === "fallback") {
           if (fallback) throw new Error(`slot ${slot.id}: nem o fallback "${texto}" cabe em ${slot.duracaoMaxMs} ms — ajustar o roteiro`);

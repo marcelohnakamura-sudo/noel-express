@@ -12,7 +12,8 @@
     "master:conferir": "tsx src/cli/conferir-master.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "teste-voz": "tsx src/cli/teste-voz.ts"
+    "teste-voz": "tsx src/cli/teste-voz.ts",
+    "narracao:montar": "tsx src/cli/narracao-montar.ts"
   },
   "dependencies": {
     "@noel/core": "workspace:*",

@@ -18,6 +18,9 @@ next-env.d.ts
 *.wav
 *.mp3
 *.m4a
+*.flac
+*.ogg
+*.aac
 *.aac
 tmp/
 .render/

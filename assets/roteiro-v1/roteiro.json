@@ -88,7 +88,8 @@
     "efeitos": "roteiros/v1/audio/efeitos.wav",
     "loudnessAlvoLufs": -16,
     "vozMestre": null,
-    "vozesCompativeis": []
+    "vozesCompativeis": [],
+    "cadeiaVoz": "highpass=f=70,acompressor=threshold=-20dB:ratio=2:attack=10:release=150,aecho=0.85:0.5:28|47:0.07|0.04"
   },
   "master": "roteiros/v1/master.mp4",
   "slots": [
