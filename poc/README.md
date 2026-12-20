@@ -8,7 +8,32 @@ python3 poc/make_video.py Valentina
 python3 poc/make_video.py "Kauã" --de "Vovó Lúcia"
 ```
 
-Saída: `poc/out/<nome>.mp4` + `<nome>.json`, com a duração de cada cena, de cada slot e o tempo de render.
+Saída: `poc/out/<nome>-<modo>-<provedor>.mp4` + `.json`, com a duração de cada cena e de cada slot, o tempo de render e quantos caracteres o TTS gerou.
+
+## Dois modos de narração (`--modo`)
+
+| Modo | Como | Caracteres de TTS por pedido novo* | Entonação |
+|---|---|---|---|
+| `slot` (padrão) | Só o nome é gerado e colado entre trechos fixos | ~36 | "De lista": o nome soa solto |
+| `frase` | Cada frase que contém o nome é gerada inteira | ~126 | Natural: o nome faz parte da frase |
+
+\* Medido com "Valentina" no roteiro atual. Os trechos sem nome são gerados uma única vez e reaproveitados em todos os pedidos.
+
+## Provedores de TTS (`NOEL_TTS`)
+
+| `NOEL_TTS` | Precisa de | Observação |
+|---|---|---|
+| `espeak` (padrão) | nada | Robótico; serve só para testar a mecânica |
+| `piper` | modelo em `poc/vozes/pt_BR-faber-medium.onnx` (+ `.onnx.json`), baixado de huggingface.co/rhasspy/piper-voices | Gratuito, neural, roda local |
+| `elevenlabs` | `ELEVENLABS_API_KEY`, `NOEL_ELEVEN_VOZ` (id da voz) | Melhor candidato para a voz de Papai Noel |
+| `openai` | `OPENAI_API_KEY` (opcional: `NOEL_OPENAI_VOZ`, `NOEL_OPENAI_MODELO`) | Aceita instruções de estilo da voz |
+| `google` | `GOOGLE_TTS_API_KEY` (opcional: `NOEL_GOOGLE_VOZ`) | Vozes Neural2 pt-BR |
+
+```bash
+NOEL_TTS=piper python3 poc/make_video.py Valentina --modo frase
+```
+
+Os provedores pagos foram escritos conforme as APIs públicas, mas **ainda não foram testados com chave real**.
 
 ## Como funciona
 
@@ -21,5 +46,5 @@ Saída: `poc/out/<nome>.mp4` + `<nome>.json`, com a duração de cada cena, de c
 ## Limites conhecidos (de propósito)
 
 - **Voz robótica (espeak-ng).** Esta parte prova a mecânica, não a qualidade. Para trocar o provedor de TTS basta mudar `tts_raw()`.
-- **O nome é falado sozinho**, então a entonação fica "de lista". Com o TTS definitivo, vale testar gerar a frase inteira com o nome dentro.
+- No modo `slot`, o nome é falado sozinho e a entonação fica "de lista". O modo `frase` existe para comparar.
 - Os placeholders reiniciam o cronômetro em cada cena.
