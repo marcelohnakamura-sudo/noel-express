@@ -102,6 +102,20 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 0 20px}
 .fixa.some{transform:translateY(110%)}
 .fixa .cta{max-width:508px;margin:0 auto;font-size:17px;padding:14px}
 
+.status{display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;color:var(--green);margin:14px 0 4px}
+.giro{width:18px;height:18px;border-radius:50%;border:3px solid #cfe5d8;border-top-color:var(--green);animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.qrimg{display:block;width:220px;height:220px;margin:8px auto;image-rendering:pixelated}
+.barra{height:14px;border-radius:999px;background:#f1e6d6;overflow:hidden;margin:18px 0 8px}
+.barra i{display:block;height:100%;width:5%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:999px;transition:width 1s linear}
+.embrulho{font-size:64px;text-align:center;animation:pula 1s ease-in-out infinite}
+@keyframes pula{50%{transform:translateY(-8px) rotate(-6deg)}}
+video{width:100%;border-radius:14px;background:#000;display:block;aspect-ratio:9/16;max-height:72vh;object-fit:contain}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.botoes .cta{font-size:17px;padding:15px 10px}
+.cta.claro{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.centro{text-align:center}
+
 @media (min-width:720px){
   body{padding-bottom:0}
   .fixa{display:none}
@@ -111,7 +125,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 0 20px}
 </head>
 <body>
 
-<div class="teste" id="teste">MODO TESTE: preencha o config.js (chave Pix e WhatsApp) antes de divulgar.</div>
+<div class="teste" id="teste">MODO SIMULADO: o Pix é falso e aprova sozinho em segundos.</div>
 
 <header class="hero">
   <div class="w">
@@ -120,7 +134,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 0 20px}
     <p class="sub">Um vídeo de 60 a 80 segundos, feito para a sua criança. Ela assiste procurando os presentes escondidos nas cenas de Natal, e no fim o Papai Noel conta quantos ela achou.</p>
     <div class="preco">Só <b data-preco>R$ 4,90</b> no Pix</div>
     <a class="cta" href="#pedido">Quero o vídeo do meu filho</a>
-    <div class="nota">Sem cadastro · Só o primeiro nome · Chega no WhatsApp</div>
+    <div class="nota">Sem cadastro · Só o primeiro nome · O vídeo sai na hora</div>
 
     <div class="jogo" aria-label="Mini caça aos presentes">
       <div class="titulo">Teste agora: ache os 3 presentes que os duendes perderam 👇</div>
@@ -210,7 +224,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 0 20px}
     <ol class="passos">
       <li><span class="n">1</span><div><b>Digite o nome da criança</b>Só o primeiro nome. Se quiser, diga quem está dando o presente.</div></li>
       <li><span class="n">2</span><div><b>Pague <span data-preco>R$ 4,90</span> no Pix</b>Copia e cola, direto do seu banco.</div></li>
-      <li><span class="n">3</span><div><b>Receba no WhatsApp</b>Em até <span data-prazo>3 horas</span>, pronto para mostrar no celular ou na TV.</div></li>
+      <li><span class="n">3</span><div><b>Assista na hora</b>O vídeo aparece na tela em segundos. Baixe ou mande direto para quem quiser.</div></li>
     </ol>
   </section>
 
@@ -236,38 +250,65 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 0 20px}
       <input id="de" name="de" autocomplete="off" autocapitalize="words" maxlength="30" placeholder="Ex.: Vovó Lúcia">
       <div class="erro" id="erro-de">Use só letras (sem números), até 30.</div>
 
-      <button class="cta" type="submit">Gerar Pix de <span data-preco>R$ 4,90</span></button>
-      <div class="nota" style="text-align:center;color:var(--muted)">Usamos o nome só para fazer o vídeo.</div>
+      <label for="email">Seu e-mail <small>(o banco pede no Pix)</small></label>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="voce@email.com" required>
+      <div class="erro" id="erro-email">Confira o e-mail.</div>
+
+      <button class="cta" type="submit" id="enviar">Gerar Pix de <span data-preco>R$ 4,90</span></button>
+      <div class="erro centro" id="erro-geral"></div>
+      <div class="nota centro" style="color:var(--muted)">Usamos seus dados só para fazer e entregar o vídeo.</div>
     </form>
 
     <div class="caixa oculto" id="pagamento">
       <div class="resumo">
-        Pedido <span class="codigo" id="r-codigo"></span><br>
-        Vídeo para <b id="r-nome"></b><span id="r-de-linha"> · de <b id="r-de"></b></span><br>
-        Valor: <b data-preco>R$ 4,90</b>
+        Vídeo para <b data-nome></b><span data-de-linha> · de <b data-de></b></span><br>
+        Valor: <b data-preco>R$ 4,90</b> · Pedido <span class="codigo" data-codigo></span>
       </div>
-
-      <div class="passo-pag"><span>1</span>Pague com Pix copia e cola</div>
+      <div class="passo-pag"><span>1</span>Copie o código Pix</div>
       <textarea id="pix" readonly aria-label="Código Pix copia e cola"></textarea>
       <button class="cta" type="button" id="copiar">Copiar código Pix</button>
-      <div class="nota" style="text-align:center;color:var(--muted)">Abra o app do seu banco › Pix › Copia e cola</div>
-      <details id="ver-qr">
+      <div class="nota centro" style="color:var(--muted)">Abra o app do seu banco › Pix › Copia e cola</div>
+      <details id="ver-qr" class="oculto">
         <summary>Vai pagar por outro aparelho? Mostrar QR Code</summary>
-        <div id="qr"></div>
+        <img class="qrimg" id="qr" alt="QR Code do Pix">
       </details>
+      <div class="passo-pag"><span>2</span>Volte aqui: o vídeo aparece sozinho</div>
+      <div class="status"><span class="giro"></span>Esperando o pagamento…</div>
+      <button class="link" type="button" data-novo>Fazer outro pedido</button>
+    </div>
 
-      <div class="passo-pag"><span>2</span>Mande o comprovante</div>
-      <p style="font-size:15px;color:var(--muted);margin-bottom:10px">É pelo WhatsApp que o vídeo chega para você.</p>
-      <a class="cta verde" id="zap" target="_blank" rel="noopener">Já paguei: enviar comprovante</a>
+    <div class="caixa oculto" id="gerando">
+      <div class="embrulho">🎁</div>
+      <h2 class="centro" style="font-size:24px">Pagamento confirmado!</h2>
+      <p class="centro">Os duendes estão embrulhando o vídeo de <b data-nome></b>…</p>
+      <div class="barra"><i id="progresso"></i></div>
+      <p class="nota centro" style="color:var(--muted)">Leva uns segundinhos. Não feche esta tela.</p>
+    </div>
 
-      <button class="link" type="button" id="novo">Fazer outro pedido</button>
+    <div class="caixa oculto" id="pronto">
+      <h2 class="centro" style="font-size:24px">O vídeo de <span data-nome></span> está pronto! 🎅</h2>
+      <video id="video" controls playsinline preload="metadata"></video>
+      <div class="botoes">
+        <button class="cta verde" type="button" id="compartilhar">Compartilhar</button>
+        <a class="cta claro" id="baixar" download>Baixar</a>
+      </div>
+      <button class="cta claro" type="button" id="copiar-link" style="margin-top:10px;font-size:16px">Copiar link do vídeo</button>
+      <p class="nota centro" style="color:var(--muted)">Guarde este link: o vídeo fica disponível por 7 dias.</p>
+      <button class="link" type="button" data-novo>Fazer outro pedido</button>
+    </div>
+
+    <div class="caixa oculto" id="falhou">
+      <h2 class="centro" style="font-size:24px">Ops, algo deu errado</h2>
+      <p class="centro" id="falhou-msg">Seu pagamento está seguro. Guarde o código do pedido: <b class="codigo" data-codigo></b></p>
+      <button class="cta" type="button" id="tentar">Tentar de novo</button>
     </div>
   </section>
 
   <section class="faq">
     <h2>Dúvidas</h2>
-    <details><summary>Quando o vídeo chega?</summary><p>Em até <span data-prazo>3 horas</span> depois do comprovante, no mesmo WhatsApp.</p></details>
-    <details><summary>Funciona na TV?</summary><p>Sim. Você recebe o arquivo do vídeo: dá para assistir no celular, espelhar na TV, guardar e mandar para os avós.</p></details>
+    <details><summary>Quando o vídeo fica pronto?</summary><p>Na hora. Assim que o Pix é confirmado, o vídeo aparece na tela em segundos.</p></details>
+    <details><summary>Dá para mandar para os avós?</summary><p>Sim. O botão "Compartilhar" manda o vídeo direto pelo WhatsApp ou qualquer app, e "Baixar" salva no celular.</p></details>
+    <details><summary>Funciona na TV?</summary><p>Sim. Baixe o vídeo ou espelhe o celular na TV.</p></details>
     <details><summary>Preciso mandar foto ou idade?</summary><p>Não. Só o primeiro nome da criança.</p></details>
     <details><summary>O nome do meu filho é diferente. Funciona?</summary><p>Funciona. O nome é feito para cada pedido; não dependemos de uma lista de nomes prontos.</p></details>
     <details><summary>É o Papai Noel de verdade?</summary><p>É um vídeo de personagem feito com tecnologia, incluindo inteligência artificial. A magia fica por conta da sua criança.</p></details>
@@ -275,167 +316,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 0 20px}
 </main>
 
 <footer>
-  <div class="w"><span data-marca>Noel Express</span> · Vídeo de personagem feito com tecnologia, incluindo inteligência artificial.<br><a id="contato" href="#" style="color:inherit">Fale com a gente no WhatsApp</a></div>
+  <div class="w"><span data-marca>Noel Express</span> · Vídeo de personagem feito com tecnologia, incluindo inteligência artificial.</div>
 </footer>
 
 <div class="fixa" id="fixa"><a class="cta" href="#pedido" id="fixa-cta">Quero o vídeo · <span data-preco>R$ 4,90</span></a></div>
 
-<script src="config.js"></script>
-<script src="pix.js"></script>
-<script src="vendor/qrcode.js"></script>
-<script>
-(function () {
-  const C = window.NOEL_CONFIG || {};
-  const pixCfg = C.pix || {};
-  const preco = Number(C.preco || 4.9);
-  const precoTxt = "R$ " + preco.toFixed(2).replace(".", ",");
-  const zapNum = String(C.whatsapp || "").replace(/\D/g, "");
-  const $ = (id) => document.getElementById(id);
-
-  // Sem configuração real, a página avisa e não deixa ninguém pagar para a chave errada
-  const emTeste = !pixCfg.chave || /SUA-CHAVE|exemplo/i.test(pixCfg.chave) || !zapNum || zapNum === "5511999999999";
-  if (emTeste) $("teste").classList.add("on");
-
-  document.querySelectorAll("[data-preco]").forEach((el) => (el.textContent = precoTxt));
-  if (C.prazo) document.querySelectorAll("[data-prazo]").forEach((el) => (el.textContent = C.prazo));
-  if (C.marca) document.querySelectorAll("[data-marca]").forEach((el) => {
-    el.textContent = (el.classList.contains("marca") ? "🎅 " : "") + C.marca;
-  });
-  $("contato").href = "https://wa.me/" + zapNum;
-
-  // ---- mini caça aos presentes
-  let achados = 0;
-  document.querySelectorAll(".presente").forEach((g) => {
-    g.addEventListener("click", () => {
-      if (g.classList.contains("ok")) return;
-      g.classList.add("ok");
-      achados++;
-      $("contagem").textContent = achados + " de 3";
-      document.querySelectorAll(".placar i")[achados - 1].classList.add("ok");
-      if (navigator.vibrate) navigator.vibrate(30);
-      if (achados === 3) {
-        registrar("jogo_completo");
-        $("achou").classList.add("on");
-        const cta = document.querySelector(".hero .cta");
-        cta.classList.add("pulsa");
-      }
-    });
-  });
-
-  // ---- barra fixa some quando o pedido está na tela
-  const fixa = $("fixa");
-  new IntersectionObserver((e) => fixa.classList.toggle("some", e[0].isIntersecting))
-    .observe($("pedido"));
-
-  // ---- pedido
-  const NOME = /^\p{L}+(?:[ '\-]\p{L}+)*$/u;
-  const limpa = (s) => s.replace(/\s+/g, " ").trim();
-  const valido = (s) => s.length >= 1 && s.length <= 30 && NOME.test(s);
-  const CHAVE = "noel-pedido";
-
-  // ---- eventos para o painel (opcional): se config.eventosUrl existir, cada
-  // passo do funil é enviado para lá. Falha de envio nunca trava a compra.
-  const sessao = Math.random().toString(36).slice(2, 10);
-  function registrar(evento, dados) {
-    if (!C.eventosUrl) return;
-    const corpo = JSON.stringify({ evento, sessao, quando: new Date().toISOString(),
-      origem: location.search.slice(1) || null, ...dados });
-    try {
-      if (!(navigator.sendBeacon && navigator.sendBeacon(C.eventosUrl, corpo)))
-        fetch(C.eventosUrl, { method: "POST", mode: "no-cors", body: corpo, keepalive: true });
-    } catch (_) {}
-  }
-  registrar("visita");
-
-  function codigo() {
-    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const r = crypto.getRandomValues(new Uint8Array(6));
-    return "NOEL" + Array.from(r, (b) => abc[b % abc.length]).join("");
-  }
-
-  function mostrarPagamento(p) {
-    $("form").classList.add("oculto");
-    $("pagamento").classList.remove("oculto");
-    $("r-codigo").textContent = p.codigo;
-    $("fixa-cta").textContent = "Continuar meu pedido ›";
-    $("r-nome").textContent = p.nome;
-    $("r-de").textContent = p.de || "";
-    $("r-de-linha").classList.toggle("oculto", !p.de);
-
-    const copiaECola = pixCopiaECola({
-      chave: pixCfg.chave || "", nome: pixCfg.nome || "", cidade: pixCfg.cidade || "",
-      valor: preco, txid: p.codigo,
-    });
-    $("pix").value = copiaECola;
-
-    $("qr").textContent = "";
-    if (window.qrcode) {
-      const qr = qrcode(0, "M");
-      qr.addData(copiaECola);
-      qr.make();
-      $("qr").innerHTML = qr.createImgTag(6, 8, "QR Code do Pix");
-    }
-
-    const msg = [
-      "Olá! Fiz o pedido " + p.codigo + " 🎅",
-      "Criança: " + p.nome,
-      p.de ? "De: " + p.de : null,
-      "Valor: " + precoTxt,
-      "Segue o comprovante do Pix:",
-    ].filter(Boolean).join("\n");
-    $("zap").href = "https://wa.me/" + zapNum + "?text=" + encodeURIComponent(msg);
-  }
-
-  $("form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const nome = limpa($("nome").value);
-    const de = limpa($("de").value);
-    const okNome = valido(nome), okDe = !de || valido(de);
-    $("erro-nome").classList.toggle("on", !okNome);
-    $("erro-de").classList.toggle("on", !okDe);
-    if (!okNome) return $("nome").focus();
-    if (!okDe) return $("de").focus();
-
-    const p = { codigo: codigo(), nome, de, criado: Date.now() };
-    // guarda o pedido: o celular pode recarregar a página na volta do app do banco
-    try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch (_) {}
-    mostrarPagamento(p);
-    registrar("pix_gerado", { codigo: p.codigo, nome: p.nome, de: p.de || null, valor: preco });
-    $("pedido").scrollIntoView({ behavior: "smooth" });
-  });
-
-  $("copiar").addEventListener("click", async () => {
-    const txt = $("pix").value;
-    try { await navigator.clipboard.writeText(txt); }
-    catch (_) { $("pix").select(); document.execCommand("copy"); }
-    $("copiar").textContent = "Copiado! Agora cole no app do banco";
-    registrar("pix_copiado", { codigo: $("r-codigo").textContent });
-    setTimeout(() => ($("copiar").textContent = "Copiar código Pix"), 4000);
-  });
-
-  $("zap").addEventListener("click", () => {
-    const p = JSON.parse(localStorage.getItem(CHAVE) || "{}");
-    registrar("comprovante_clicado", { codigo: p.codigo || null });
-  });
-
-  $("novo").addEventListener("click", () => {
-    try { localStorage.removeItem(CHAVE); } catch (_) {}
-    $("pagamento").classList.add("oculto");
-    $("form").classList.remove("oculto");
-    $("form").reset();
-    $("fixa-cta").textContent = "Quero o vídeo · " + precoTxt;
-    $("nome").focus();
-  });
-
-  // pedido em andamento (até 24 h) volta direto para o pagamento
-  try {
-    const salvo = JSON.parse(localStorage.getItem(CHAVE) || "null");
-    if (salvo && Date.now() - salvo.criado < 864e5 && valido(salvo.nome)) {
-      mostrarPagamento(salvo);
-      requestAnimationFrame(() => $("pedido").scrollIntoView());
-    }
-  } catch (_) {}
-})();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

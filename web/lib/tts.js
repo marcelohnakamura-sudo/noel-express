@@ -1,0 +1,96 @@
+// Texto → fala. Provedores: elevenlabs (produção), espeak (desenvolvimento) e
+// silencio (testes sem nenhum motor de voz). Tudo passa por cache:
+//  1. assets/falas/<hash>.wav — falas fixas geradas uma vez (scripts/preparar-falas.js)
+//  2. <tmp>/tts/<hash>.wav    — cache da instância (nomes repetidos)
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+import { CONFIG } from "./config.js";
+import { ffmpeg } from "./ffmpeg.js";
+import { TAXA, lerWav } from "./audio.js";
+
+const run = promisify(execFile);
+const RAIZ = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+export const PASTA_FALAS = path.join(RAIZ, "assets", "falas");
+
+function identidadeVoz() {
+  const p = CONFIG.tts.provedor;
+  if (p === "elevenlabs") return [p, CONFIG.tts.elevenlabs.voz, CONFIG.tts.elevenlabs.modelo];
+  return [p];
+}
+
+export function chaveFala(texto) {
+  return crypto.createHash("sha1")
+    .update(JSON.stringify([identidadeVoz(), texto])).digest("hex").slice(0, 16);
+}
+
+async function gerarBruto(texto, destino) {
+  const p = CONFIG.tts.provedor;
+  if (p === "elevenlabs") {
+    const { chave, voz, modelo } = CONFIG.tts.elevenlabs;
+    if (!voz) throw new Error("Defina ELEVENLABS_VOICE_ID.");
+    const r = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${voz}?output_format=pcm_24000`,
+      { method: "POST",
+        headers: { "xi-api-key": chave || "via-proxy", "Content-Type": "application/json" },
+        body: JSON.stringify({ text: texto, model_id: modelo,
+          voice_settings: { stability: 0.5, similarity_boost: 0.8 } }) });
+    if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const pcm = Buffer.from(await r.arrayBuffer());
+    const cru = destino + ".pcm";
+    await fs.writeFile(cru, pcm);
+    await ffmpeg(["-f", "s16le", "-ar", 24000, "-ac", 1, "-i", cru, destino]);
+    await fs.rm(cru);
+  } else if (p === "espeak") {
+    await run("espeak-ng", ["-v", "pt-br", "-s", "140", "-p", "25", "-w", destino, texto]);
+  } else if (p === "silencio") {
+    const dur = Math.max(0.4, texto.length * 0.055);
+    await ffmpeg(["-f", "lavfi", "-i", `sine=frequency=220:sample_rate=${TAXA}`,
+      "-af", "volume=0.05", "-t", dur.toFixed(2), destino]);
+  } else {
+    throw new Error("TTS_PROVEDOR desconhecido: " + p);
+  }
+}
+
+/** Devolve { caminho, amostras, origem } da fala já limpa e no formato padrão. */
+export async function falar(texto) {
+  const chave = chaveFala(texto);
+  const fixo = path.join(PASTA_FALAS, chave + ".wav");
+  if (existsSync(fixo)) return { caminho: fixo, amostras: await lerWav(fixo), origem: "asset" };
+
+  const pasta = path.join(CONFIG.tmp, "tts");
+  const final = path.join(pasta, chave + ".wav");
+  if (existsSync(final)) return { caminho: final, amostras: await lerWav(final), origem: "cache" };
+
+  await fs.mkdir(pasta, { recursive: true });
+  const bruto = path.join(pasta, `${chave}.${process.pid}.bruto.wav`);
+  await gerarBruto(texto, bruto);
+  // corta o silêncio das pontas e suaviza as bordas (sem estalo na mixagem)
+  const limpa = "silenceremove=start_periods=1:start_threshold=-50dB,areverse," +
+    "silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=0.015,areverse," +
+    "afade=t=in:d=0.015";
+  const tmp = final + `.${process.pid}.tmp.wav`;
+  await ffmpeg(["-i", bruto, "-af", limpa, "-ar", TAXA, "-ac", 1, "-c:a", "pcm_s16le", tmp]);
+  await fs.rename(tmp, final);
+  await fs.rm(bruto, { force: true });
+  return { caminho: final, amostras: await lerWav(final), origem: "gerado" };
+}
+
+/** Acelera uma fala para caber na janela (até 1,3x); devolve as amostras. */
+export async function encaixar(fala, janelaS) {
+  const dur = fala.amostras.length / TAXA;
+  if (dur <= janelaS) return fala.amostras;
+  const tempo = Math.min(1.3, dur / janelaS).toFixed(3);
+  const pasta = path.join(CONFIG.tmp, "tts");
+  const destino = path.join(pasta, path.basename(fala.caminho, ".wav") + `.x${tempo}.wav`);
+  if (!existsSync(destino)) {
+    await fs.mkdir(pasta, { recursive: true });
+    await ffmpeg(["-i", fala.caminho, "-af", `atempo=${tempo}`,
+      "-ar", TAXA, "-ac", 1, "-c:a", "pcm_s16le", destino]);
+  }
+  return lerWav(destino);
+}

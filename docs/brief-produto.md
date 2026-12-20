@@ -41,7 +41,16 @@ Copiar o modelo de negócio da Elfi (elfisanta.com.br) — vídeos personalizado
 - Painel interno simples de pedidos (status: pago, renderizando, pronto, erro).
 - Fora da v1: fotos da criança, irmãos/grupo, ligação do Papai Noel, edições, outros idiomas.
 
-## Decisões em aberto (do Marcelo, não bloqueiam o início)
+## Decisões tomadas (20/12/2026)
+
+- **Preço:** R$ 4,90 no Pix.
+- **Entrega:** na hora, na própria tela: baixar ou compartilhar. Sem WhatsApp no fluxo.
+- **Vídeo:** 60–80 s (roteiro atual: 70 s), com o nome **escrito e falado**.
+- **Pagamento:** Mercado Pago (Pix com confirmação automática).
+- **Infra:** Vercel (site + funções) + Supabase (banco, vídeos, base do painel).
+- **Painel:** robusto, com dados, clientes e pedidos; a experiência do cliente continua simples.
+
+## Decisões em aberto (anteriores; ver acima o que já foi decidido) (do Marcelo, não bloqueiam o início)
 
 - Nome/marca definitivo (provisório: Noel Express) e domínio.
 - Preço de lançamento (concorrente: R$ 29,99; nossa régua: abaixo disso — sugestão a validar: R$ 14,90–19,90).

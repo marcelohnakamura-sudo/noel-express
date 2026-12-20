@@ -1,4 +1,16 @@
-# Prompt — vídeo de 1 minuto da caça aos presentes (Muse)
+# Prompt — vídeo da caça aos presentes (Muse)
+
+> **Atualização (roteiro de 70 s, `web/lib/roteiro.json`):** agora são 8 clipes, salvos em `web/assets/video/`:
+> `abertura.mp4` (9 s) · `missao.mp4` (8 s, nova: a carta do Polo Norte, ver o bloco abaixo) · `cena1.mp4` oficina (9 s) · `cena2.mp4` vila (9 s) · `cena3.mp4` estábulo (8 s) · `cena4.mp4` cozinha (9 s) · `cena5.mp4` árvore (8 s) · `fechamento.mp4` (10 s).
+> Clipe mais curto que a cena é repetido em loop. Deixe o **terço de baixo da tela livre** na abertura, na missão e no fechamento: é onde entra o cartão com o nome da criança.
+>
+> ```
+> SHOT — MISSION LETTER (8s): Close-up of an old parchment letter with a red wax seal
+> on Santa's wooden desk, next to a quill and a small map of the North Pole dotted with
+> tiny red gift icons. Warm candlelight, gentle snow outside the window. The letter has
+> NO readable text (blank or illegible decorative scribbles only). Lower third of the
+> frame kept simple and uncluttered.
+> ```
 
 Objetivo: gerar o **vídeo-base** da prova de conceito: abertura com o Papai Noel, 5 cenas de caça e fechamento. A narração com o nome da criança **não** é gerada aqui: ela entra depois, por cima, na montagem com ffmpeg.
 

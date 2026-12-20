@@ -1,0 +1,19 @@
+{
+  "name": "noel-express-web",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "node dev-server.js",
+    "teste": "node test/fluxo.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.100",
+    "ffmpeg-static": "^5.3.0"
+  }
+}

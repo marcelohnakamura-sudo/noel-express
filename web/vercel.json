@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/pedidos/[codigo].js": {
+      "maxDuration": 60,
+      "memory": 2048,
+      "includeFiles": "{lib/roteiro.json,assets/**}"
+    },
+    "api/pedidos/index.js": { "maxDuration": 15 }
+  }
+}

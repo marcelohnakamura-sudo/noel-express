@@ -1,0 +1,59 @@
+{
+  "_comentario": "Roteiro do vídeo (70 s). Durações fixas: as cenas sem nome são codificadas uma vez e reaproveitadas; só as cenas com 'nome_na_tela' são codificadas por pedido. 'falas': t = segundo dentro da cena. Falas com {nome}/{de} são geradas por pedido; as outras, uma única vez. 'so_com_de': a fala só entra se houver quem presenteia.",
+  "formato": { "largura": 720, "altura": 1280, "fps": 30 },
+  "cenas": [
+    {
+      "id": "abertura", "duracao": 9, "asset": "abertura.mp4", "cor": "#7a1414",
+      "rotulo": "ABERTURA · Papai Noel", "presentes": 0,
+      "falas": [
+        { "t": 0.6, "texto": "Ho ho ho! Feliz Natal!" },
+        { "t": 3.4, "texto": "Oi, {nome}! Que bom que você veio me ajudar." }
+      ],
+      "nome_na_tela": { "linhas": ["Oi, {nome}!"], "de": 3.2, "ate": 8.6, "y": 0.70 }
+    },
+    {
+      "id": "missao", "duracao": 8, "asset": "missao.mp4", "cor": "#123a6b",
+      "rotulo": "MISSÃO · Carta do Polo Norte", "presentes": 0,
+      "falas": [
+        { "t": 0.5, "texto": "Os duendes perderam sete presentes pelo Polo Norte. Você me ajuda a achar todos?" }
+      ],
+      "nome_na_tela": { "linhas": ["Missão de {nome}", "achar 7 presentes"], "de": 0.4, "ate": 7.6, "y": 0.66 }
+    },
+    {
+      "id": "oficina", "duracao": 9, "asset": "cena1.mp4", "cor": "#5a3a1a",
+      "rotulo": "CENA 1 · Oficina", "presentes": 1,
+      "falas": [{ "t": 0.5, "texto": "Comece pela oficina. Olhe bem entre os brinquedos!" }]
+    },
+    {
+      "id": "vila", "duracao": 9, "asset": "cena2.mp4", "cor": "#1a3a5a",
+      "rotulo": "CENA 2 · Vila na neve", "presentes": 2,
+      "falas": [{ "t": 0.5, "texto": "Agora na vila de neve. Aqui tem dois presentes escondidos, {nome}!" }]
+    },
+    {
+      "id": "estabulo", "duracao": 8, "asset": "cena3.mp4", "cor": "#4a2a10",
+      "rotulo": "CENA 3 · Estábulo das renas", "presentes": 1,
+      "falas": [{ "t": 0.5, "texto": "As renas estão comendo feno. Psiu! Olhe no meio do feno." }]
+    },
+    {
+      "id": "cozinha", "duracao": 9, "asset": "cena4.mp4", "cor": "#6a4a2a",
+      "rotulo": "CENA 4 · Cozinha dos biscoitos", "presentes": 2,
+      "falas": [{ "t": 0.5, "texto": "Que cheirinho de biscoito! Tem mais dois presentes aqui. Procure perto dos potes!" }]
+    },
+    {
+      "id": "arvore", "duracao": 8, "asset": "cena5.mp4", "cor": "#0f4a24",
+      "rotulo": "CENA 5 · Árvore de Natal", "presentes": 1,
+      "falas": [
+        { "t": 0.5, "texto": "E o último está lá no alto da árvore. Achou?" },
+        { "t": 4.2, "texto": "E tem um presente especial de {de} esperando por você!", "so_com_de": true }
+      ]
+    },
+    {
+      "id": "fechamento", "duracao": 10, "asset": "fechamento.mp4", "cor": "#7a1414",
+      "rotulo": "FECHAMENTO · Contagem", "presentes": 0,
+      "falas": [
+        { "t": 0.5, "texto": "Eram sete presentes escondidos! Muito obrigado, {nome}. Você é um ajudante de verdade. Feliz Natal!" }
+      ],
+      "nome_na_tela": { "linhas": ["Obrigado, {nome}!", "7 presentes encontrados"], "de": 0.4, "ate": 9.6, "y": 0.68 }
+    }
+  ]
+}

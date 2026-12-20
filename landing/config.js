@@ -5,10 +5,9 @@ window.NOEL_CONFIG = {
   preco: 4.90,
   prazo: "3 horas",                   // promessa de entrega: só prometa o que dá pra cumprir
   whatsapp: "5511999999999",          // DDI + DDD + número, só dígitos: recebe os pedidos
-  eventosUrl: "",                     // opcional: endereço que recebe os eventos do funil (painel)
   pix: {
-    chave: "SUA-CHAVE-PIX",           // e-mail, telefone (+55...), CPF/CNPJ ou chave aleatória
-    nome: "NOME DO RECEBEDOR",        // como aparece no banco (até 25 letras)
+    chave: "teste@exemplo.com",           // e-mail, telefone (+55...), CPF/CNPJ ou chave aleatória
+    nome: "LOJA TESTE",        // como aparece no banco (até 25 letras)
     cidade: "SAO PAULO",              // até 15 letras
   },
 };
