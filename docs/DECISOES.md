@@ -75,6 +75,53 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 | Banco de nomes local | `cache:pre-aquecer`, `nomes:ibge`, `assets/nomes/` | Ensaiado com motor simulado e Postgres |
 | Uma voz por vídeo | `audio.vozMestre` = identificador da voz premium; a voz clonada entra em `audio.vozesCompativeis` **só depois** de aprovada no teste de emenda; em produção, `TTS_PROVEDOR=local` | O worker recusa uma voz não declarada |
 
+## D-005 — Hospedagem e contas: Vercel (site) + Supabase (contas, dados e arquivos) + Cloud Run (worker por evento)
+
+- **Data:** 20/12/2026. Fecha a pendência "Hospedagem" (plano §5.6).
+
+### 1. Site = Vercel
+- O site Next.js (mobile-first) roda na Vercel, com deploy a partir do GitHub, domínio próprio e preview por branch.
+- **Checkout e webhook do Mercado Pago rodam no site.** O webhook confirma o pagamento e cria o job na fila; o site não renderiza nada.
+
+### 2. Contas, dados e arquivos = Supabase
+- **Auth:** login do cliente por **código de 6 dígitos enviado ao e-mail (OTP)**, sem senha. É o desenho já aprovado do "meus vídeos". A tabela própria de códigos do esqueleto (`codigos_acesso`) sai: o Supabase Auth guarda e valida o código.
+- **Postgres:** clientes, pedidos, pagamentos e a **fila de renderização**. A fila no Postgres continua sendo a fonte da verdade (status + idempotência).
+- **Storage:** bucket **privado** para os MP4 finais e os assets (master, narração, áudios de nomes). O cliente só vê o próprio vídeo, por **link assinado e temporário** emitido pelo servidor depois de conferir o dono do pedido.
+- **RLS ligado em todas as tabelas.** O Supabase expõe o schema `public` pela API; sem RLS, os dados ficariam abertos.
+- **Região:** São Paulo (sa-east-1), se disponível na criação do projeto.
+- **A validar na implementação** (a documentação do Supabase não pôde ser lida desta sessão; divergências ficam registradas em `docs/deploy.md`):
+  - o código de 6 dígitos sai do modelo de e-mail com `{{ .Token }}` no lugar do link;
+  - o e-mail padrão do Supabase é só para teste: produção exige **SMTP próprio**, o que torna obrigatória a escolha do provedor de e-mail (plano §5.7);
+  - validade e limite de envios do código.
+
+### 3. Worker de render = Google Cloud Run, por evento e pago por uso
+- **Mesmo container** Docker com ffmpeg do monorepo (`infra/worker.Dockerfile`). Ganha um modo HTTP para o Cloud Run, sem reescrever a lógica do render.
+- **Escala a zero** (mínimo 0 instâncias): o pedido pago acorda o worker, que renderiza e desliga.
+- **Gatilho principal:** o site chama o serviço do Cloud Run logo depois de confirmar o pagamento (`POST /processar`, com token secreto). Escolhido em vez do Database Webhook do Supabase porque:
+  - fica no mesmo código que confirma o pagamento (uma peça a menos);
+  - funciona igual no desenvolvimento local;
+  - não depende de extensão do banco.
+- **Rede de segurança:** o Cloud Scheduler chama `POST /varrer` a cada 2 minutos. A varredura processa qualquer job pendente ou travado e expira Pix vencidos. Pedido concluído nunca renderiza duas vezes, porque o job é pego com `FOR UPDATE SKIP LOCKED` e só os não concluídos entram.
+- **Configuração inicial proposta:**
+  - concorrência 1 por instância;
+  - 2 vCPU e **4 GiB** (o disco do Cloud Run fica na memória: master, áudios e o MP4 final ocupam RAM);
+  - tempo-limite de 15 min;
+  - máximo de 3 instâncias (teto de custo);
+  - região `southamerica-east1`.
+- **Master em cache na instância quente:** o master e os stems são baixados do Storage na primeira vez e reaproveitados enquanto a instância estiver viva. Por pedido, só o áudio do nome é baixado e o MP4 final é enviado.
+- **Custo por vídeo** (estimativa e premissas no plano §5.6): o processamento custa centavos de dólar. O item dominante é a **saída de dados** do MP4 do Google para o Supabase.
+
+### Rejeitado
+- **API do Claude como worker:** API de modelo de linguagem não é hospedagem de computação. Não executa ffmpeg, não escuta fila e não guarda arquivos.
+
+### Itens do dono no caminho crítico (a sessão não executa nenhum deles)
+| Item | Por quê |
+|---|---|
+| **Deixar saudável a conta de faturamento do Google Cloud** antes de o Cloud Run virar produção | Houve avisos de pagamento pendente ou inválido do Google Cloud em 12/12 e 15/12/2026. Com faturamento suspenso, o worker não sobe. **A sessão não acessa faturamento** |
+| **Abrir a conta do Mercado Pago** (D-002) | Credenciais de teste e de produção |
+| Criar os projetos Supabase, Vercel e Google Cloud e configurar os segredos, quando aprovar | Passo a passo em `docs/deploy.md`. Nenhuma conta é criada nem conectada pela sessão |
+| Aprovar o plano pago de cada serviço, se necessário | Gasto é decisão do dono (ver custos no plano §5.6) |
+
 ---
 
 ## Pendentes de decisão do dono
@@ -87,7 +134,8 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 | Termos de uso: usar a narração gerada no Magnific/ElevenLabs como referência de clonagem local | Antes de gerar o banco | `docs/narracao-magnific.md`, seção "Termos e direitos" | Banco de nomes (risco jurídico) |
 | **Preço de lançamento** | 22/12 | Plano §5.3 | Valor da cobrança Pix e texto da landing |
 | **Marca e domínio** | 22/12 | Plano §5.2 | Landing, e-mails, DNS do e-mail, cadastro no Mercado Pago (nome que aparece no extrato do comprador) |
-| **Hospedagem** (e storage) | 22/12 | Plano §5.6 | Go-live (E8); URL pública do webhook do Mercado Pago |
-| E-mail transacional | 22/12 | Plano §5.7 | Entrega do link (E6) em produção |
+| ~~Hospedagem~~ | — | **Decidida na D-005** | — |
+| **E-mail transacional** (agora também o SMTP do login por código, D-005) | 22/12 | Plano §5.7 | Login no "meus vídeos" e entrega do link (E6) em produção |
+| Plano pago do Supabase (Free × Pro) e teto de gasto no GCP | Antes do go-live | Plano §5.6 | Saída de dados dos vídeos para os clientes; alerta de orçamento |
 | Formato (16:9 ou 9:16) e duração | **Hoje** | Plano §5.8 | Geração das cenas no Seedance e no Veo |
 | Política de reembolso | 22/12 | Plano §5.8 | Páginas legais (E8) |

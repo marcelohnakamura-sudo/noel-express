@@ -2,41 +2,41 @@
 
 Data: 20/12/2026 (domingo). Natal: sexta, 25/12. Base: `docs/brief-produto.md` (fonte da verdade) e `docs/ENTENDIMENTO.md` (pipeline e riscos).
 
-> **Atualização de 20/12/2026 — decisões do dono (`docs/DECISOES.md`):** **Opção A** (D-001): mínimo vendável no ar até **23/12/2026**, com go-live só após aprovação expressa. **Mercado Pago** (D-002) é o provedor de pagamento principal. Este plano segue a Opção A como caminho oficial.
+> **Atualização de 20/12/2026 — decisões do dono (`docs/DECISOES.md`):** **Opção A** (D-001): mínimo vendável no ar até **23/12/2026**, com go-live só após aprovação expressa. **Mercado Pago** (D-002) é o provedor de pagamento principal. Este plano segue a Opção A como caminho oficial. **Hospedagem decidida na D-005** (Vercel + Supabase + Cloud Run; §1 e §5.6).
 
 > **Processo de trabalho com colaboradores (20/12/2026):** regras de branch, frentes e segredos em `docs/COLABORACAO.md` (resumo no `CLAUDE.md`). A proteção da `main` e os convites são ações do dono, guiadas pelo checklist do guia.
 
 ---
 
-## 1. Arquitetura proposta
+## 1. Arquitetura (atualizada pela D-005: Vercel + Supabase + Cloud Run)
 
 ```
  Celular do comprador
         │
         ▼
-┌──────────────────────────┐        webhook        ┌───────────────────┐
-│  apps/web  (Next.js)     │◄──────────────────────│  Provedor Pix     │
-│  landing · formulário    │───── cria cobrança ──►│  (a decidir)      │
-│  meus vídeos · /painel   │                       └───────────────────┘
-│  API (route handlers)    │
-└──────────┬───────────────┘
-           │ SQL
-           ▼
-┌──────────────────────────┐   LISTEN/NOTIFY + SKIP LOCKED
-│  Postgres                │◄──────────────────────────────┐
-│  pedidos · jobs_render   │                               │
-│  tts_cache · clientes    │                               │
-└──────────────────────────┘                    ┌──────────┴──────────┐
-                                                │ apps/worker (Node)  │
-┌──────────────────────────┐   lê master/stems  │ normaliza nome      │
-│  Storage S3-compatível   │◄──────────────────►│ TTS (cache) → ffmpeg│
-│  roteiros/ · tts-cache/  │   grava MP4        │ e-mail "pronto"     │
-│  pedidos/                │                    └──────────┬──────────┘
-└──────────────────────────┘                               │
-                                                ┌──────────▼──────────┐
-                                                │ Provedor TTS (a dec)│
-                                                │ E-mail (a decidir)  │
-                                                └─────────────────────┘
+┌───────────────────────────┐   webhook (Pix)    ┌──────────────────┐
+│ VERCEL · apps/web (Next)  │◄───────────────────│  Mercado Pago    │
+│ landing · formulário · Pix│──── cria cobrança ►│                  │
+│ entrar (código) · meus    │                    └──────────────────┘
+│ vídeos · /painel · API    │
+└────┬──────────────┬───────┘
+     │ SQL (pooler) │ ① POST /processar (token) logo após confirmar o pagamento
+     │              ▼
+     │   ┌───────────────────────────────┐   ② POST /varrer a cada 2 min
+     │   │ CLOUD RUN · apps/worker       │◄── Cloud Scheduler (rede de segurança)
+     │   │ escala a zero · concorrência 1│
+     │   │ pega job (SKIP LOCKED) → TTS  │
+     │   │ (cache) → ffmpeg → sobe MP4   │
+     │   └───────┬───────────────┬───────┘
+     ▼           │ SQL (pooler)  │ baixa master (1×/instância) e nome; sobe MP4
+┌─────────────────────────────────────────────────────────────┐
+│ SUPABASE (sa-east-1)                                        │
+│ Auth: código de 6 dígitos por e-mail (OTP)                  │
+│ Postgres: clientes · pedidos · jobs_render (fila = verdade) │
+│          · tts_cache · eventos_pagamento   — RLS em tudo    │
+│ Storage privado: roteiros/ · tts-cache/ · pedidos/ (MP4)    │
+│ → cliente assiste por link assinado e temporário            │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ### Stack sugerida (técnica — o dono pode vetar)
@@ -46,12 +46,13 @@ Data: 20/12/2026 (domingo). Natal: sexta, 25/12. Base: `docs/brief-produto.md` (
 | Linguagem | **TypeScript** em tudo (web, worker, pacotes) | Um só idioma; tipos compartilhados entre o pedido na web e o job no worker |
 | Web | **Next.js (App Router) + Tailwind CSS** | Landing, área do cliente, painel interno e API num único app; Tailwind é mobile-first por padrão (classes sem prefixo = celular) |
 | Banco | **Postgres** | Pedidos, clientes, cache de TTS e a própria fila |
-| Fila | **Tabela no Postgres** (`jobs_render`) com `FOR UPDATE SKIP LOCKED` + `LISTEN/NOTIFY` | Sem Redis nem serviço extra; transacional com o pedido; suficiente para milhares de pedidos por hora |
-| Worker | **Node 22 + ffmpeg** em contêiner Docker | O render por pedido é só remix de áudio + cópia do vídeo (~segundos); escala subindo mais réplicas |
-| Storage | **API S3-compatível** (R2, S3 ou B2) atrás de um adaptador | Código igual em qualquer provedor; no desenvolvimento local o adaptador grava numa pasta do disco, sem conta em nada |
+| Hospedagem (D-005) | **Vercel** (site) · **Supabase** (Auth, Postgres, Storage; sa-east-1) · **Cloud Run** (worker; southamerica-east1) | Decisão do dono em 20/12; detalhes e custos em §5.6 |
+| Fila | **Tabela no Postgres** (`jobs_render`) com `FOR UPDATE SKIP LOCKED`; em produção o worker é **acordado por HTTP** (site + varredura do Cloud Scheduler); `LISTEN/NOTIFY` fica só para o modo "sempre ligado" do desenvolvimento | Sem Redis nem serviço extra; transacional com o pedido; a fila é a fonte da verdade |
+| Worker | **Node 22 + ffmpeg** em contêiner Docker, com dois modos: HTTP para o Cloud Run (`servidor-http.ts`) e laço contínuo para o desenvolvimento (`index.ts`) | Mesmo código de render nos dois; escala a zero em produção |
+| Storage | Adaptador com dois provedores: **disco** (desenvolvimento) e **Supabase Storage** (produção, bucket privado) | Código igual nos dois; sem conta em nada no desenvolvimento |
 | Acesso a dados | SQL direto com o cliente `postgres` + migrações em SQL puro | Poucas tabelas; sem camada de ORM para aprender ou depurar no prazo |
 | Pix, TTS e e-mail | **Adaptadores** (interface única + implementação "falsa" para desenvolvimento) | As decisões do dono não bloqueiam o código; trocar de provedor = trocar um arquivo |
-| Login do cliente | **Código de 6 dígitos por e-mail** + link mágico no e-mail do pedido | Sem senha; o e-mail do comprador já é a identidade |
+| Login do cliente | **Supabase Auth: código de 6 dígitos por e-mail (OTP)** + link do e-mail do pedido | Sem senha; o e-mail do comprador já é a identidade; o código é guardado e validado pelo Supabase |
 | Painel interno | Rota `/painel` no mesmo app, protegida por senha (v1) | Zero infraestrutura extra |
 
 ### Modelo de dados inicial (resumo)
@@ -62,7 +63,8 @@ Data: 20/12/2026 (domingo). Natal: sexta, 25/12. Base: `docs/brief-produto.md` (
 - `jobs_render` (id, pedido_id, tentativas, proxima_tentativa_em, travado_por, travado_em, ultimo_erro)
 - `tts_cache` (chave, voz_hash, roteiro_versao, slot_id, texto, pronuncia, caminho, status `gerado|revisado|rejeitado`, origem `pre_aquecido|sob_demanda`)
 - `pronuncias` (nome_chave, grafia_fonetica) — correções feitas no painel
-- `codigos_acesso` (email, codigo_hash, expira_em, usado_em)
+- ~~`codigos_acesso`~~: removida (D-005). O código de acesso é do Supabase Auth (`auth.users`); o vínculo com os pedidos é o **e-mail**.
+- **RLS ligado em todas as tabelas** (migração `0004`). O servidor acessa com a conexão do banco e sempre filtra pelo e-mail da sessão; a única leitura permitida a um cliente logado são os próprios pedidos.
 - `eventos_pagamento` (provedor, id_externo **único**, payload, recebido_em) — garante idempotência do webhook
 
 ---
@@ -183,7 +185,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - **Pronto quando:** em **sandbox**, pagamento → `pronto` sem intervenção humana; webhook repetido ou fora de ordem não gera dois renders; Pix não pago expira; conciliação manual pelo painel funciona.
 
 ### E6 — Entrega: página do vídeo, e-mail e "meus vídeos" *(22/12)*
-- E-mail "seu vídeo está pronto" com link mágico; página com player e botão de baixar (URL assinada); lista de vídeos do e-mail.
+- E-mail "seu vídeo está pronto" com link para o "meus vídeos"; **entrar por código de 6 dígitos (Supabase Auth)**; lista de vídeos do e-mail; player e botão de baixar por **link assinado do Supabase Storage** (validade curta).
 - **Pronto quando:** do pagamento ao e-mail em menos de 3 minutos (com cache quente); o vídeo toca no Safari iOS e no Chrome Android; o download funciona no celular; link de outro cliente não abre.
 
 ### E7 — Painel interno *(22–23/12)*
@@ -191,7 +193,8 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - **Pronto quando:** um pedido em `erro` pode ser corrigido e reentregue pelo celular do operador, sem acessar o servidor.
 
 ### E8 — Go-live *(23/12; só com aprovação expressa do dono)*
-- Hospedagem, domínio, DNS de e-mail (SPF/DKIM/DMARC), variáveis de produção, provedor Pix em produção, páginas legais, pré-aquecimento do cache.
+- Executado **pelo dono**, seguindo `docs/deploy.md`: projeto Supabase (migrações, bucket, Auth com SMTP próprio), Vercel (variáveis, domínio), Cloud Run (imagem, serviço, segredos, Scheduler, alerta de orçamento); domínio; DNS de e-mail (SPF/DKIM/DMARC); Mercado Pago em produção; páginas legais.
+- **Pré-requisito do dono:** faturamento do Google Cloud saudável (D-005).
 - **Pronto quando:** uma compra real de baixo valor, feita pelo celular, vai do pagamento ao vídeo no e-mail em menos de 5 minutos; backup do banco configurado; o dono aprovou por escrito.
 
 ### E9 — Operação de temporada *(23–25/12)*
@@ -257,7 +260,37 @@ Sugestão técnica: **Mercado Pago** se a prioridade for vender em 2026 (abertur
 
 Sugestão técnica: fazer um **teste cego de 30 minutos** com 2–3 provedores usando a mesma frase ("Muito bem, Maria Eduarda! Você achou o presente!") e 5 nomes difíceis, e o dono escolhe de ouvido. O critério que mais pesa é **a emenda não aparecer** (risco nº 1).
 
-### 5.6 Hospedagem *(até 22/12)*
+### 5.6 Hospedagem — ✔ decidida na D-005 (Vercel + Supabase + Cloud Run)
+
+**Custo do worker por vídeo (estimativa)**
+
+| Premissa | Valor |
+|---|---|
+| Tempo cobrado por pedido | ~25 s (render medido: ~9–10 s; mais baixar o áudio do nome, subir o MP4 e falar com o banco) |
+| Recursos | 2 vCPU, 4 GiB, cobrança por requisição (CPU só durante a requisição) |
+| Preço Tier 1 (página oficial, lida em 20/12) | US$ 0,000024 por vCPU-s · US$ 0,0000025 por GiB-s · US$ 0,40 por milhão de requisições |
+| São Paulo | **Tier 2** (página oficial). O preço exato do Tier 2 não foi lido; a estimativa usa **Tier 1 × 1,4** — conferir na calculadora do GCP |
+| Tamanho do MP4 | ~150 MB (5 min a ~4 Mbit/s; **depende do master**) |
+| Saída de dados do Google para a América do Sul (Premium) | **US$ 0,19 por GiB**, sem franquia (página oficial). O MP4 sobe do Cloud Run para o Supabase: isso é saída |
+
+| Item por vídeo | US$ |
+|---|---|
+| CPU: 25 s × 2 vCPU × ~0,0000336 | ~0,0017 |
+| Memória: 25 s × 4 GiB × ~0,0000035 | ~0,0004 |
+| **Saída do MP4 (0,15 GiB × 0,19)** | **~0,028** |
+| **Total do Cloud Run** | **~US$ 0,03 por vídeo** (cerca de R$ 0,20 com US$ 1 = R$ 6) |
+
+- **Cota gratuita do Cloud Run** (por mês, página oficial): 180.000 vCPU-s, 360.000 GiB-s e 2 milhões de requisições. Com ~50 vCPU-s por vídeo, o processamento dos primeiros **~3.600 vídeos do mês fica dentro da cota** (se a cota valer para o Tier 2; conferir). **A saída de dados não tem franquia.**
+- **Cold start:** cada instância nova baixa o master e os stems uma vez. Isso é entrada no Google (gratuita) e saída no Supabase.
+- **Cloud Scheduler:** 3 jobs grátis por conta de faturamento; a varredura usa 1.
+- **Como baixar o custo dominante:** um master menor reduz o MP4, a saída e o download do cliente. Sugestão: ~4 Mbit/s em 1080p; testar a qualidade no celular.
+- **Saída de dados do Supabase** (o cliente assistindo e baixando o vídeo; o master no cold start): cada visualização consome ~1 MP4 da franquia do plano. **Os números do Supabase (franquia do Free e do Pro, preço do excedente) não puderam ser lidos desta sessão: conferir na página de preços antes do go-live.** Com volume, a franquia do plano Free acaba rápido; o plano é gasto e **decisão do dono**.
+- **Controles de custo:**
+  - teto de **3 instâncias** no Cloud Run (no pico, pedidos esperam na fila em vez de multiplicar instâncias);
+  - **alerta de orçamento (budget alert)** no GCP, por exemplo em US$ 10, 25 e 50 por mês;
+  - teto de gasto ligado no Supabase.
+
+*Tabela de opções original (histórico):*
 | Opção | Prós | Contras |
 |---|---|---|
 | **A. VPS única** (web + worker + Postgres em Docker Compose) + storage de objetos | Custo fixo baixo e previsível; ffmpeg nativo; tudo num lugar | Alguém precisa operar o servidor (atualizações, backup); escala vertical; ponto único de falha |
@@ -268,6 +301,8 @@ Storage de vídeo: **Cloudflare R2** não cobra transferência de saída (import
 Sugestão técnica: **A + R2** pelo custo e pela simplicidade, ou **B** se o dono preferir não operar servidor.
 
 ### 5.7 E-mail transacional *(até 22/12)*
+> **Com a D-005, o provedor escolhido aqui também serve de SMTP do Supabase Auth** (o código de login vai por ele). O e-mail padrão do Supabase é só para teste (validar na documentação). Sem essa escolha, não há login em produção.
+
 | Opção | Prós | Contras |
 |---|---|---|
 | **Resend** | API simples; bom para Next.js; plano gratuito para começar | Empresa mais nova |
