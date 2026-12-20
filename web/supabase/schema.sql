@@ -44,6 +44,12 @@ create index if not exists eventos_evento_idx on eventos (evento, criado_em desc
 alter table pedidos enable row level security;
 alter table eventos enable row level security;
 
+-- Projetos novos do Supabase não dão acesso automático a tabelas criadas por SQL:
+-- o servidor (service_role) precisa destas permissões. O público (anon) não recebe nada.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table pedidos, eventos to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 -- Bucket privado dos vídeos (links assinados, válidos por 7 dias)
 insert into storage.buckets (id, name, public) values ('videos', 'videos', false)
 on conflict (id) do nothing;
@@ -84,3 +90,5 @@ select email,
        min(criado_em)                               as primeiro_pedido,
        max(criado_em)                               as ultimo_pedido
 from pedidos group by email order by total_gasto desc;
+
+grant select on painel_vendas_por_dia, painel_funil_por_dia, painel_origens, painel_clientes to service_role;
