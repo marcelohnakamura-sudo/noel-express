@@ -2,8 +2,13 @@
 // Sem as chaves, o sistema roda em modo simulado: pagamento falso e banco em memória.
 import os from "node:os";
 import path from "node:path";
+import { existsSync } from "node:fs";
 
 const env = process.env;
+
+function temPrograma(nome) {
+  return (env.PATH || "").split(path.delimiter).some((d) => d && existsSync(path.join(d, nome)));
+}
 
 export const CONFIG = {
   marca: env.NOEL_MARCA || "Noel Express",
@@ -18,7 +23,10 @@ export const CONFIG = {
     bucket: env.SUPABASE_BUCKET_VIDEOS || "videos",
   },
   tts: {
-    provedor: env.TTS_PROVEDOR || (env.ELEVENLABS_API_KEY ? "elevenlabs" : "espeak"),
+    // Sem chave de voz: espeak se existir (desenvolvimento); senão, vídeo sem narração
+    // (a Vercel não tem espeak). Nunca deixar o render quebrar por falta de voz.
+    provedor: env.TTS_PROVEDOR || (env.ELEVENLABS_API_KEY ? "elevenlabs"
+      : temPrograma("espeak-ng") ? "espeak" : "silencio"),
     elevenlabs: {
       chave: env.ELEVENLABS_API_KEY || "",
       voz: env.ELEVENLABS_VOICE_ID || "",

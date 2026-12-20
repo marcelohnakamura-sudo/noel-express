@@ -49,8 +49,7 @@ async function gerarBruto(texto, destino) {
     await run("espeak-ng", ["-v", "pt-br", "-s", "140", "-p", "25", "-w", destino, texto]);
   } else if (p === "silencio") {
     const dur = Math.max(0.4, texto.length * 0.055);
-    await ffmpeg(["-f", "lavfi", "-i", `sine=frequency=220:sample_rate=${TAXA}`,
-      "-af", "volume=0.05", "-t", dur.toFixed(2), destino]);
+    await ffmpeg(["-f", "lavfi", "-i", `anullsrc=r=${TAXA}:cl=mono`, "-t", dur.toFixed(2), destino]);
   } else {
     throw new Error("TTS_PROVEDOR desconhecido: " + p);
   }
@@ -69,6 +68,11 @@ export async function falar(texto) {
   await fs.mkdir(pasta, { recursive: true });
   const bruto = path.join(pasta, `${chave}.${process.pid}.bruto.wav`);
   await gerarBruto(texto, bruto);
+  if (CONFIG.tts.provedor === "silencio") {
+    await ffmpeg(["-i", bruto, "-ar", TAXA, "-ac", 1, "-c:a", "pcm_s16le", final]);
+    await fs.rm(bruto, { force: true });
+    return { caminho: final, amostras: await lerWav(final), origem: "gerado" };
+  }
   // corta o silêncio das pontas e suaviza as bordas (sem estalo na mixagem)
   const limpa = "silenceremove=start_periods=1:start_threshold=-50dB,areverse," +
     "silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=0.015,areverse," +
