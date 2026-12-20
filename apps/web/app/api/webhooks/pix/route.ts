@@ -1,3 +1,6 @@
+// Dá tempo ao gatilho do worker (after) de esperar o render; ver lib/worker.ts.
+export const maxDuration = 60;
+
 import { NextResponse } from "next/server";
 import { processarNotificacao } from "@/lib/pagamento";
 import { pix } from "@/lib/servidor";

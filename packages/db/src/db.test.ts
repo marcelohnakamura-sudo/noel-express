@@ -9,6 +9,7 @@ import postgres from "postgres";
 import {
   concluirJob, confirmarPagamento, criarPedido, expirarPedidos, falharJob,
   pegarProximoJob, reenfileirar, registrarCobranca, registrarEvento, buscarPedido, registrarCacheTTS, resumoCacheTTS,
+  listarPedidosDoEmail, buscarPedidoDoEmail,
 } from "./index";
 import { migrar } from "./migrar";
 
@@ -123,5 +124,16 @@ describe("banco (pedidos e fila)", { skip: !URL && "DATABASE_URL_TESTE não defi
     assert.equal(await registrarCacheTTS(sql, r), false);
     await registrarCacheTTS(sql, { ...r, caminho: "tts-cache/local-1/dev/fim/x.wav", slotId: "fim" });
     assert.deepEqual([...(await resumoCacheTTS(sql))], [{ voz_hash: "local-1", origem: "pre_aquecido", nomes: 1, audios: 2 }]);
+  });
+  test("meus vídeos: só pedidos pagos do próprio e-mail, sem diferenciar maiúsculas", async () => {
+    const { id, txid } = await novoPedidoPendente();
+    assert.equal((await listarPedidosDoEmail(sql, "pai@exemplo.com")).some((p) => p.id === id), false, "pendente não aparece");
+    assert.equal(await confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: txid, valorCentavos: 1490 }), "confirmado");
+    const lista = await listarPedidosDoEmail(sql, "  PAI@exemplo.COM ");
+    assert.ok(lista.some((p) => p.id === id && p.status === "na_fila"));
+    assert.equal((await buscarPedidoDoEmail(sql, id, "pai@exemplo.com"))?.id, id);
+    assert.equal(await buscarPedidoDoEmail(sql, id, "outra@exemplo.com"), null);
+    assert.equal(await buscarPedidoDoEmail(sql, "nao-e-uuid", "pai@exemplo.com"), null);
+    assert.equal((await listarPedidosDoEmail(sql, "outra@exemplo.com")).length, 0);
   });
 });

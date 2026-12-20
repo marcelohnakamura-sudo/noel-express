@@ -7,6 +7,7 @@ import "server-only";
 import { anotarResultadoEvento, confirmarPagamento, registrarEvento, reservarConsulta, type Pedido } from "@noel/db";
 import type { NotificacaoPagamento } from "@noel/pagamentos";
 import { db, pix } from "./servidor";
+import { acordarWorker } from "./worker";
 
 export async function processarNotificacao(n: NotificacaoPagamento, payload: unknown): Promise<string> {
   const provedor = pix();
@@ -22,7 +23,9 @@ async function confirmarSeAprovado(idExterno: string): Promise<string> {
   const s = await provedor.consultar(idExterno);
   if (s.status !== "aprovado") return `status_${s.status}`;
   if (!s.pedidoId) return "sem_referencia";
-  return confirmarPagamento(db(), { pedidoId: s.pedidoId, provedor: provedor.nome, idExterno: s.idExterno, valorCentavos: s.valorCentavos });
+  const r = await confirmarPagamento(db(), { pedidoId: s.pedidoId, provedor: provedor.nome, idExterno: s.idExterno, valorCentavos: s.valorCentavos });
+  if (r === "confirmado") acordarWorker(`pagamento ${s.pedidoId}`);
+  return r;
 }
 
 /**

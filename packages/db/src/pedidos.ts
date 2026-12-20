@@ -65,6 +65,39 @@ export async function buscarPedido(sql: Sql, id: string): Promise<Pedido | null>
   return p ?? null;
 }
 
+/** Resumo para "meus vídeos" (sem dados de Pix). */
+export interface PedidoDoCliente {
+  id: string;
+  nome_crianca: string;
+  status: StatusPedido;
+  video_caminho: string | null;
+  criado_em: Date;
+}
+
+/**
+ * Pedidos do dono do e-mail (sessão do login), mais recentes primeiro. O site acessa o banco
+ * pelo servidor; o filtro por e-mail aqui é o que garante que cada cliente só vê o que é dele
+ * (as políticas de RLS da migração 0004 repetem a regra para o acesso pela API do Supabase).
+ */
+export async function listarPedidosDoEmail(sql: Sql, email: string): Promise<PedidoDoCliente[]> {
+  return sql<PedidoDoCliente[]>`
+    select p.id, p.nome_crianca, p.status, p.video_caminho, p.criado_em
+    from pedidos p join clientes c on c.id = p.cliente_id
+    where lower(c.email) = ${email.trim().toLowerCase()} and p.status <> 'aguardando_pagamento' and p.status <> 'expirado'
+    order by p.criado_em desc
+    limit 50`;
+}
+
+/** Um pedido, só se pertencer ao e-mail; null caso contrário (não revela se existe). */
+export async function buscarPedidoDoEmail(sql: Sql, id: string, email: string): Promise<PedidoDoCliente | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [p] = await sql<PedidoDoCliente[]>`
+    select p.id, p.nome_crianca, p.status, p.video_caminho, p.criado_em
+    from pedidos p join clientes c on c.id = p.cliente_id
+    where p.id = ${id} and lower(c.email) = ${email.trim().toLowerCase()}`;
+  return p ?? null;
+}
+
 /** Registra uma notificação recebida. false = já tinha sido recebida (reentrega do provedor). */
 export async function registrarEvento(sql: Sql, provedor: string, idNotificacao: string, idPagamento: string, payload: unknown): Promise<boolean> {
   const r = await sql`

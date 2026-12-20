@@ -84,6 +84,11 @@ export function PainelPagamento(p: Props) {
               ? "Seu pagamento está confirmado. Nossa equipe já foi avisada e o vídeo chega no seu e-mail."
               : `O Papai Noel está gravando o vídeo de ${p.nomeCrianca}. Leva poucos minutos e o link chega no seu e-mail.`}
         </p>
+        {pronto && (
+          <a href={`/meus-videos/${p.pedidoId}`} className="mt-2 flex h-12 w-full items-center justify-center rounded-xl bg-noel-verde font-semibold text-white">
+            Assistir agora
+          </a>
+        )}
         {!pronto && !erro && <div className="mt-2 size-10 animate-spin rounded-full border-4 border-noel-verde/20 border-t-noel-verde" aria-label="Preparando" />}
       </section>
     );
