@@ -25,8 +25,15 @@ export const CONFIG = {
   tts: {
     // Sem chave de voz: espeak se existir (desenvolvimento); senão, vídeo sem narração
     // (a Vercel não tem espeak). Nunca deixar o render quebrar por falta de voz.
-    provedor: env.TTS_PROVEDOR || (env.ELEVENLABS_API_KEY ? "elevenlabs"
+    provedor: env.TTS_PROVEDOR || (env.FAL_KEY ? "fal" : env.ELEVENLABS_API_KEY ? "elevenlabs"
       : temPrograma("espeak-ng") ? "espeak" : "silencio"),
+    // Voz escolhida pelo dono: Kokoro pt-BR, voz "pm_santa" (via fal.ai)
+    fal: {
+      chave: env.FAL_KEY || "",
+      modelo: env.FAL_TTS_MODELO || "fal-ai/kokoro/brazilian-portuguese",
+      voz: env.FAL_TTS_VOZ || "pm_santa",
+      velocidade: Number(env.FAL_TTS_VELOCIDADE || 0.95),
+    },
     elevenlabs: {
       chave: env.ELEVENLABS_API_KEY || "",
       voz: env.ELEVENLABS_VOICE_ID || "",

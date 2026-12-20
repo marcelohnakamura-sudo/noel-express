@@ -139,22 +139,29 @@ export async function prepararBase() {
 
 async function montarAudio(valores, destino) {
   const pista = new Int16Array(Math.round(duracaoTotal * TAXA));
-  const registro = [];
+  // 1) monta a lista de falas com posição e janela de tempo
+  const itens = [];
   let inicio = 0;
   for (const cena of cenas) {
     const falas = cena.falas.filter((f) => !f.so_com_de || valores.de);
-    for (let i = 0; i < falas.length; i++) {
-      const f = falas[i];
+    falas.forEach((f, i) => {
       const fim = i + 1 < falas.length ? falas[i + 1].t : cena.duracao;
-      const texto = preencher(f.texto, valores);
-      const fala = await falar(texto);
-      const amostras = await encaixar(fala, fim - f.t - 0.25);
-      mixar(pista, amostras, inicio + f.t);
-      registro.push({ cena: cena.id, texto, origem: fala.origem,
-        personalizada: /\{(nome|de)\}/.test(f.texto),
-        duracao: +(amostras.length / TAXA).toFixed(2) });
-    }
+      itens.push({ cena: cena.id, texto: preencher(f.texto, valores), em: inicio + f.t,
+        janela: fim - f.t - 0.25, personalizada: /\{(nome|de)\}/.test(f.texto) });
+    });
     inicio += cena.duracao;
+  }
+  // 2) gera todas ao mesmo tempo (as fixas já vêm prontas de assets/falas)
+  const prontas = await Promise.all(itens.map(async (it) => {
+    const fala = await falar(it.texto);
+    return { it, fala, amostras: await encaixar(fala, it.janela) };
+  }));
+  // 3) mixa cada fala no seu ponto
+  const registro = [];
+  for (const { it, fala, amostras } of prontas) {
+    mixar(pista, amostras, it.em);
+    registro.push({ cena: it.cena, texto: it.texto, origem: fala.origem,
+      personalizada: it.personalizada, duracao: +(amostras.length / TAXA).toFixed(2) });
   }
   await gravarWav(destino, pista);
   return registro;

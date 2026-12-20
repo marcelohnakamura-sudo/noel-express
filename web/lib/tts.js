@@ -1,4 +1,4 @@
-// Texto → fala. Provedores: elevenlabs (produção), espeak (desenvolvimento) e
+// Texto → fala. Provedores: fal (produção: Kokoro pt-BR "pm_santa"), elevenlabs, espeak (desenvolvimento) e
 // silencio (testes sem nenhum motor de voz). Tudo passa por cache:
 //  1. assets/falas/<hash>.wav — falas fixas geradas uma vez (scripts/preparar-falas.js)
 //  2. <tmp>/tts/<hash>.wav    — cache da instância (nomes repetidos)
@@ -19,6 +19,7 @@ export const PASTA_FALAS = path.join(RAIZ, "assets", "falas");
 
 function identidadeVoz() {
   const p = CONFIG.tts.provedor;
+  if (p === "fal") return [p, CONFIG.tts.fal.modelo, CONFIG.tts.fal.voz, CONFIG.tts.fal.velocidade];
   if (p === "elevenlabs") return [p, CONFIG.tts.elevenlabs.voz, CONFIG.tts.elevenlabs.modelo];
   return [p];
 }
@@ -28,9 +29,49 @@ export function chaveFala(texto) {
     .update(JSON.stringify([identidadeVoz(), texto])).digest("hex").slice(0, 16);
 }
 
+// A conta do fal tem limite de requisições simultâneas: no máximo 4 por instância,
+// e nova tentativa com espera quando o fal responde 429 (limite) ou 5xx.
+const MAX_SIMULTANEAS = 4;
+let emAndamento = 0;
+const fila = [];
+async function comVaga(fn) {
+  if (emAndamento >= MAX_SIMULTANEAS) await new Promise((ok) => fila.push(ok));
+  emAndamento++;
+  try { return await fn(); }
+  finally { emAndamento--; fila.shift()?.(); }
+}
+
+class ErroTemporario extends Error {}
+
+async function falTts(texto, destino) {
+  const { chave, modelo, voz, velocidade } = CONFIG.tts.fal;
+  const r = await fetch(`https://fal.run/${modelo}`, {
+    method: "POST", signal: AbortSignal.timeout(60_000),
+    headers: { Authorization: `Key ${chave || "proxy-injected"}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: texto, voice: voz, speed: velocidade }),
+  });
+  if (r.status === 429 || r.status >= 500)
+    throw new ErroTemporario(`fal ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`fal ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const url = (await r.json())?.audio?.url;
+  if (!url) throw new Error("fal: resposta sem áudio");
+  const a = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!a.ok) throw new Error(`fal (download) ${a.status}`);
+  await fs.writeFile(destino, Buffer.from(await a.arrayBuffer()));
+}
+
 async function gerarBruto(texto, destino) {
   const p = CONFIG.tts.provedor;
-  if (p === "elevenlabs") {
+  if (p === "fal") {
+    for (let tentativa = 1; ; tentativa++) {
+      try { await comVaga(() => falTts(texto, destino)); break; }
+      catch (e) {
+        const temporario = e instanceof ErroTemporario || e.name === "TimeoutError" || e.name === "TypeError";
+        if (!temporario || tentativa >= 4) throw e;
+        await new Promise((ok) => setTimeout(ok, 400 * 2 ** tentativa));   // 0,8 s, 1,6 s, 3,2 s
+      }
+    }
+  } else if (p === "elevenlabs") {
     const { chave, voz, modelo } = CONFIG.tts.elevenlabs;
     if (!voz) throw new Error("Defina ELEVENLABS_VOICE_ID.");
     const r = await fetch(
@@ -66,7 +107,7 @@ export async function falar(texto) {
   if (existsSync(final)) return { caminho: final, amostras: await lerWav(final), origem: "cache" };
 
   await fs.mkdir(pasta, { recursive: true });
-  const bruto = path.join(pasta, `${chave}.${process.pid}.bruto.wav`);
+  const bruto = path.join(pasta, `${chave}.${crypto.randomUUID()}.bruto.wav`);
   await gerarBruto(texto, bruto);
   if (CONFIG.tts.provedor === "silencio") {
     await ffmpeg(["-i", bruto, "-ar", TAXA, "-ac", 1, "-c:a", "pcm_s16le", final]);
@@ -77,7 +118,7 @@ export async function falar(texto) {
   const limpa = "silenceremove=start_periods=1:start_threshold=-50dB,areverse," +
     "silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=0.015,areverse," +
     "afade=t=in:d=0.015";
-  const tmp = final + `.${process.pid}.tmp.wav`;
+  const tmp = final + `.${crypto.randomUUID()}.tmp.wav`;
   await ffmpeg(["-i", bruto, "-af", limpa, "-ar", TAXA, "-ac", 1, "-c:a", "pcm_s16le", tmp]);
   await fs.rename(tmp, final);
   await fs.rm(bruto, { force: true });
