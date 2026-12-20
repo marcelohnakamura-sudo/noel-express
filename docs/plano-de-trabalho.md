@@ -4,6 +4,8 @@ Data: 20/12/2026 (domingo). Natal: sexta, 25/12. Base: `docs/brief-produto.md` (
 
 > **Atualização de 20/12/2026 — decisões do dono (`docs/DECISOES.md`):** **Opção A** (D-001): mínimo vendável no ar até **23/12/2026**, com go-live só após aprovação expressa. **Mercado Pago** (D-002) é o provedor de pagamento principal. Este plano segue a Opção A como caminho oficial.
 
+> **Processo de trabalho com colaboradores (20/12/2026):** regras de branch, frentes e segredos em `docs/COLABORACAO.md` (resumo no `CLAUDE.md`). A proteção da `main` e os convites são ações do dono, guiadas pelo checklist do guia.
+
 ---
 
 ## 1. Arquitetura proposta
