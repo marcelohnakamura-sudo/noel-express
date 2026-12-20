@@ -3,7 +3,48 @@
 Vídeo personalizado do Papai Noel para crianças — simples, mobile-first, rápido e barato.
 Conceito: uma caça aos presentes escondidos nas cenas de Natal, com o nome da criança encaixado na narração.
 
-- Produto e pipeline: `docs/brief-produto.md`
+- Produto (fonte da verdade): `docs/brief-produto.md`
+- Entendimento, pipeline de renderização e riscos: `docs/ENTENDIMENTO.md`
+- Arquitetura, etapas e decisões em aberto: `docs/plano-de-trabalho.md`
 - Regras de trabalho: `CLAUDE.md`
+
+## Estrutura
+
+```
+apps/web        Next.js mobile-first: landing, pedido, Pix, meus vídeos, painel interno, API
+apps/worker     Fila de renderização: TTS (com cache) + ffmpeg
+packages/core   Tipos e regras compartilhadas (status, nome, slots)
+packages/db     Migrações SQL e cliente Postgres (banco e fila)
+assets/         Manifesto e textos dos roteiros (binários ficam no storage)
+scripts/        Ferramentas de operação (master, cache de TTS)
+infra/          Postgres local e imagem do worker
+docs/           Brief, entendimento e plano
+```
+
+## Rodando localmente
+
+Requisitos: Node 22, pnpm 10, Docker (para o Postgres) e ffmpeg (para o worker fora do Docker).
+
+```bash
+pnpm install
+```
+
+```bash
+cp .env.example .env
+```
+
+```bash
+pnpm infra:up
+```
+
+```bash
+pnpm dev:web
+```
+
+```bash
+pnpm typecheck
+```
+
+Pix, TTS, e-mail e storage rodam em modo simulado (`falso`/`disco`) até o dono decidir os provedores.
 
 Projeto privado. Nada é publicado ou divulgado sem aprovação do dono.

@@ -1,0 +1,29 @@
+# dependências e builds
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# mídia: binários de vídeo/áudio ficam no storage, nunca no git
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+tmp/
+.render/
+
+# sistema / editores
+.DS_Store
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/*
+ * Mobile-first: estilos sem prefixo valem para o celular;
+ * use sm:, md:, lg: apenas para adaptar a telas maiores.
+ * Paleta e tipografia definitivas dependem da decisão de marca (dono).
+ */
+@theme {
+  --color-noel-vermelho: #c8102e;
+  --color-noel-verde: #0b6e4f;
+  --color-noel-creme: #fff8ef;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+}

@@ -44,7 +44,7 @@ Data: 20/12/2026 (domingo). Natal: sexta, 25/12. Base: `docs/brief-produto.md` (
 | Banco | **Postgres** | Pedidos, clientes, cache de TTS e a própria fila |
 | Fila | **Tabela no Postgres** (`jobs_render`) com `FOR UPDATE SKIP LOCKED` + `LISTEN/NOTIFY` | Sem Redis nem serviço extra; transacional com o pedido; suficiente para milhares de pedidos por hora |
 | Worker | **Node 22 + ffmpeg** em contêiner Docker | O render por pedido é só remix de áudio + cópia do vídeo (~segundos); escala subindo mais réplicas |
-| Storage | **API S3-compatível** (R2, S3, B2 ou MinIO local) | Código igual em qualquer provedor; MinIO no desenvolvimento local, sem conta em nada |
+| Storage | **API S3-compatível** (R2, S3 ou B2) atrás de um adaptador | Código igual em qualquer provedor; no desenvolvimento local o adaptador grava numa pasta do disco, sem conta em nada |
 | Acesso a dados | SQL direto com o cliente `postgres` + migrações em SQL puro | Poucas tabelas; sem camada de ORM para aprender ou depurar no prazo |
 | Pix, TTS e e-mail | **Adaptadores** (interface única + implementação "falsa" para desenvolvimento) | As decisões do dono não bloqueiam o código; trocar de provedor = trocar um arquivo |
 | Login do cliente | **Código de 6 dígitos por e-mail** + link mágico no e-mail do pedido | Sem senha; o e-mail do comprador já é a identidade |
@@ -76,7 +76,7 @@ noel-express/
 ├── assets/
 │   └── roteiro-v1/       # Manifesto do roteiro, mapa de slots, texto da narração (binários ficam no storage, não no git)
 ├── scripts/              # Ferramentas de operação: montar/conferir master, pré-aquecer cache de TTS
-├── infra/                # docker-compose local (Postgres + MinIO), Dockerfile do worker, notas de hospedagem
+├── infra/                # docker-compose local (Postgres), Dockerfile do worker, notas de hospedagem
 └── docs/                 # Brief, entendimento, plano
 ```
 
