@@ -2,6 +2,8 @@
 
 Data: 20/12/2026 (domingo). Natal: sexta, 25/12. Base: `docs/brief-produto.md` (fonte da verdade) e `docs/ENTENDIMENTO.md` (pipeline e riscos).
 
+> **Atualização de 20/12/2026 — decisões do dono (`docs/DECISOES.md`):** **Opção A** (D-001): mínimo vendável no ar até **23/12/2026**, com go-live só após aprovação expressa. **Mercado Pago** (D-002) é o provedor de pagamento principal. Este plano segue a Opção A como caminho oficial.
+
 ---
 
 ## 1. Arquitetura proposta
@@ -101,17 +103,26 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 
 **Fica para depois do Natal:** login por código (se não couber), prévia do nome antes de pagar, nome na tela, versão vertical, cache de ~5.000 nomes revisado, analytics de funil, cupons, testes A/B de preço, observabilidade completa, testes de carga, e tudo o que o brief já põe fora da v1 (fotos, irmãos, ligação, edições, idiomas).
 
-### Cronograma proposto (se o dono decidir tentar vender em 2026)
+### Cronograma oficial — Opção A (D-001)
+
+**Caminho crítico** (fora do código, nesta ordem de risco): **1. conta do Mercado Pago aprovada** (o dono abre pessoalmente) → **2. voz escolhida e narração gravada** → **3. assets finais** (Seedance, Veo/Flow, stock, trilha) e master v1 montado.
 
 | Dia | Código (esta sessão) | Fora do código (dono / criação) |
 |---|---|---|
-| **Dom 20/12** | E0 esqueleto ✔ · E1 pipeline local com assets provisórios | Decidir: tentar 2026?, voz TTS, formato 16:9 ou 9:16, provedor Pix (e abrir a conta, porque a aprovação pode levar dias) |
-| **Seg 21/12** | E2 TTS real + cache · E4 web (landing + formulário + pedido) | Narração final escrita e aprovada; gerar cenas Seedance/Veo; escolher stock e trilha com licença |
-| **Ter 22/12** | E5 Pix (sandbox) + fila · E6 entrega (página do vídeo, e-mail, meus vídeos) · E7 painel | Montar o master v1 · decidir hospedagem, domínio, preço e e-mail |
-| **Qua 23/12** | E8 go-live (**só com aprovação expressa**) · pré-aquecer cache | Teste de compra real de baixo valor · ligar as vendas até meio-dia |
+| **Dom 20/12** | E0 esqueleto ✔ · E1 pipeline local com assets provisórios · **E5 adiantada** (adaptador Mercado Pago simulado, webhook idempotente, fila, tela de pagamento) · teste cego de voz preparado | ✔ Opção A e Mercado Pago decididos · **abrir a conta no Mercado Pago** e criar a aplicação (credenciais de teste e de produção) · decidir formato 16:9 ou 9:16 · liberar as chaves de TTS para o teste cego (com aprovação de custo) |
+| **Seg 21/12** | Gerar as amostras do teste cego (com as chaves) · E2 TTS real + cache · E4 web (landing + formulário) · ligar credenciais de **teste** do Mercado Pago | **Escolher a voz** no teste cego (manhã) · narração final escrita e aprovada · gerar cenas Seedance/Veo · escolher stock e trilha com licença |
+| **Ter 22/12** | E6 entrega (página do vídeo, e-mail, meus vídeos) · E7 painel · E3 montar o master v1 com os assets que chegarem | Decidir preço, marca/domínio, hospedagem e e-mail · conta Mercado Pago aprovada para produção |
+| **Qua 23/12** | E8 go-live (**só com aprovação expressa**) · pré-aquecer cache · webhook de produção apontado para a URL pública | Teste de compra real de baixo valor · aprovar o go-live · vendas ligadas até meio-dia |
 | **Qui 24/12 – Sex 25/12** | E9 operação: monitorar fila e erros, reprocessar, suporte | Divulgação (decisão do dono) |
 
-**Leitura honesta:** o código cabe nesses 3 dias; o caminho crítico está fora dele — **conta Pix aprovada, assets finais e narração gravada**. Se algum desses não estiver pronto até a noite de 22/12, a recomendação é não forçar: terminar a v1 com calma e lançar a temporada 2027 com folga (pré-venda, cache grande, marketing). Essa escolha é do dono.
+**Pontos de controle** (a sessão reporta o estado ao dono; o que fazer diante de um atraso continua sendo decisão dele):
+
+| Quando | Pergunta | Se a resposta for "não" |
+|---|---|---|
+| 21/12, 12h | Voz escolhida? Conta do Mercado Pago aberta (mesmo que em análise)? | Cada hora de atraso aqui empurra narração, cache e testes de pagamento |
+| 21/12, 20h | Credenciais de teste do Mercado Pago no `.env`? Narração mestre gerada? | Seguir com o pagamento simulado; o teste real fica para 22/12 |
+| 22/12, 20h | Master v1 montado e conferido? Conta aprovada para produção? Preço, marca e hospedagem decididos? | Levar ao dono as opções: lançar com menos cenas, lançar 24/12 cedo ou adiar |
+| 23/12, 10h | Compra real de baixo valor funcionou ponta a ponta? | Sem go-live até corrigir |
 
 ---
 
@@ -128,6 +139,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - **Pronto quando:** o CLI gera um MP4 válido (H.264 + AAC, `faststart`) em menos de 30 s para um vídeo de 5 min; clipe longo cai no fallback; testes da normalização passam (nomes compostos, acentos, bloqueios).
 
 ### E2 — TTS real + cache *(21/12; depende da decisão de voz)*
+- A escolha sai do teste cego preparado em `docs/teste-cego-voz/`.
 - Adaptador do provedor escolhido; cache em storage + tabela; correção de pronúncia.
 - **Pronto quando:** 20 nomes de teste (comuns, compostos, raros, com acento) renderizados e **ouvidos e aprovados pelo dono**; segundo pedido com o mesmo nome não chama o provedor; a emenda não é perceptível no teste de escuta.
 
@@ -139,8 +151,8 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - Landing com demo e CTA; formulário com validação do nome igual à do worker (mesmo código de `packages/core`).
 - **Pronto quando:** num celular de 375 px, o formulário é preenchido em menos de 1 minuto, sem rolagem horizontal; nome inválido mostra mensagem clara; pedido gravado como `aguardando_pagamento`; Lighthouse mobile ≥ 90 em desempenho e acessibilidade na landing.
 
-### E5 — Pagamento Pix + fila *(22/12; depende do provedor)*
-- Adaptador Pix (cobrança com QR e copia e cola, consulta, validação do webhook); tela de pagamento com atualização automática; job criado na mesma transação que marca `pago`.
+### E5 — Pagamento Pix + fila *(adiantada em 20/12; ligar credenciais em 21–22/12)*
+- Adaptador Pix do **Mercado Pago** (`packages/pagamentos`), com modo simulado para desenvolver sem conta; detalhes em `docs/pagamento-mercado-pago.md`. Adaptador Pix (cobrança com QR e copia e cola, consulta, validação do webhook); tela de pagamento com atualização automática; job criado na mesma transação que marca `pago`.
 - **Pronto quando:** em **sandbox**, pagamento → `pronto` sem intervenção humana; webhook repetido ou fora de ordem não gera dois renders; Pix não pago expira; conciliação manual pelo painel funciona.
 
 ### E6 — Entrega: página do vídeo, e-mail e "meus vídeos" *(22/12)*
@@ -173,7 +185,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 
 > Nada abaixo foi decidido por esta sessão. O código nasce com adaptadores para que nenhuma destas decisões bloqueie o desenvolvimento. Preços de provedores mudam: confirmar os valores atuais antes de decidir.
 
-### 5.1 Faseamento — tentar vender em 2026? *(decidir hoje)*
+### 5.1 Faseamento — tentar vender em 2026? ✔ **Decidido em 20/12: Opção A** (D-001)
 | Opção | Prós | Contras |
 |---|---|---|
 | **A. Tentar o MVS até 23/12** | Aprende com clientes reais já; receita na temporada; valida preço e conceito | Prazo apertado; caminho crítico fora do código (conta Pix, assets, narração); risco de lançar com qualidade de áudio abaixo do ideal |
@@ -195,7 +207,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 | **R$ 19,90** | Margem melhor; ainda bem abaixo do concorrente | Menos agressivo; exige landing convincente |
 | Preço de lançamento + preço "cheio" riscado | Urgência de temporada | Precisa ser verdadeiro (CDC: preço "de/por" real) |
 
-### 5.4 Provedor de Pix *(decidir hoje; a abertura da conta é o item mais lento)*
+### 5.4 Provedor de Pix ✔ **Decidido em 20/12: Mercado Pago** (D-002; a abertura da conta é o item mais lento e fica com o dono)
 | Provedor | Prós | Contras |
 |---|---|---|
 | **Mercado Pago** | Conhecido do público; abertura rápida, inclusive pessoa física; API de Pix e webhook maduros | Suporte instável em disputas; possíveis retenções de saldo em conta nova |
