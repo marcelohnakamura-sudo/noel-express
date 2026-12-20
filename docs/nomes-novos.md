@@ -1,6 +1,7 @@
 # Nomes novos (fora do banco) com "nomes só local" (D-004)
 
-> **Ponto aberto da D-004. Decisão do dono.** Este documento traz as opções com prós e contras e uma sugestão técnica. Nada aqui foi decidido.
+> **✔ Decidido em 20/12/2026 (D-006): opção A**, gerar o nome novo no próprio servidor de render (Cloud Run), com a promessa "qualquer nome, em minutos" mantida.
+> As demais opções e a sugestão técnica original (C) ficam abaixo como histórico. Medição, dimensionamento e implementação: `docs/DECISOES.md` (D-006), plano §5.6 e `docs/deploy.md`.
 
 ## O problema
 
@@ -12,7 +13,7 @@ Hoje, um pedido segue este caminho: pagamento confirmado → job na fila → wor
 
 ## Opções
 
-### A. Modelo local no próprio servidor de render (self-hosted)
+### A. Modelo local no próprio servidor de render (self-hosted) — ✔ DECIDIDA (D-006)
 O worker de produção roda o mesmo modelo local que gera o banco (mesma voz de referência, mesmo `vozHash`). Cache miss → gera ali mesmo → grava no cache → monta.
 
 | Prós | Contras |
@@ -57,7 +58,7 @@ Se o nome não estiver no banco, o vídeo sai com a frase genérica do slot.
 |---|---|
 | Já existe no código (o `fallback` de cada slot) | O cliente pagou pelo nome. Só serve como **último recurso**, com aviso claro e oferta de reembolso ou reenvio quando o nome ficar pronto |
 
-## Sugestão técnica (não é decisão)
+## Sugestão técnica original (histórico; o dono escolheu A)
 
 1. **No MVP (23/12, volume baixo): C**, com o banco **pré-aquecido no Mac antes do lançamento**, com os nomes mais comuns do ranking. O D-003 previa isso para depois do MVP; com "nomes só local", vale antecipar o que der, já que o mesmo comando (`cache:pre-aquecer`) serve. Quanto mais nomes no banco, menos pedidos esperam o Mac.
 2. **Em paralelo, medir A:** quanto tempo o modelo leva por frase numa máquina do porte da hospedagem escolhida. Se ficar em poucos segundos, A vira o alvo da temporada 2027: automático e sem plantão.
@@ -69,10 +70,13 @@ Se o nome não estiver no banco, o vídeo sai com a frase genérica do slot.
 - O provedor `local` (`apps/worker/src/tts/provedores/local.ts`) gera em lote e com voz de referência. É o mesmo nas opções A, B e C.
 - `cache:pre-aquecer` gera o banco a partir de uma lista e informa o que gerou, o que recusou e o que falhou.
 
-**Falta, a depender da escolha:**
-- (A) imagem do worker com o modelo instalado;
-- (B/C) status "aguardando voz" e o modo "só voz" do worker;
-- (C) consulta do banco no formulário e o texto de prazo, que é **decisão do dono** (voz e marca).
+**Com a opção A (D-006), entrou nesta rodada:**
+- imagem do worker com Python, o modelo e os pesos (`infra/worker.Dockerfile`);
+- processo do modelo carregado uma vez por instância e reaproveitado;
+- trava por frase no Postgres, para que dois pedidos com o mesmo nome novo gerem uma vez só;
+- referência da voz baixada do Storage, com o mesmo `vozHash` do banco.
+
+Não foram feitos (eram só de B/C): status "aguardando voz", modo "só voz" e consulta do banco no formulário.
 
 ## Se algo atrasar (escada de alternativas, decisão do dono)
 

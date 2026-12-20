@@ -51,7 +51,7 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 ### 2. Nomes das crianças = somente modelo local (custo zero)
 - O banco de nomes (pós-MVP, gerado com Claude Code no Mac do dono a partir da lista dos nomes mais comuns) usa **só TTS local**.
 - **Substitui a API como rota principal para nomes** (D-003, item "nomes novos").
-- **Ponto aberto: nomes novos, fora do banco.** Proposta da sessão, com prós e contras, em `docs/nomes-novos.md`. **A decisão final é do dono.**
+- ~~**Ponto aberto: nomes novos, fora do banco.**~~ **Encerrado pela D-006 (20/12): opção A**, nome novo gerado no próprio worker de produção. Opções e histórico em `docs/nomes-novos.md`.
 
 ### 3. A emenda é o risco central: o modelo local clona ESTA voz
 - O modelo local de nomes deve **clonar a mesma voz de Papai Noel da narração**, usando trechos da narração pronta como **áudio de referência** (clonagem local por referência). A recomendação de modelo, com justificativa e licença, está em `scripts/tts-local/README.md`.
@@ -122,6 +122,21 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 | Criar os projetos Supabase, Vercel e Google Cloud e configurar os segredos, quando aprovar | Passo a passo em `docs/deploy.md`. Nenhuma conta é criada nem conectada pela sessão |
 | Aprovar o plano pago de cada serviço, se necessário | Gasto é decisão do dono (ver custos no plano §5.6) |
 
+## D-006 — Nomes novos fora do banco: Opção A, gerar no próprio servidor de render
+- **Data:** 20/12/2026. Encerra o ponto aberto da D-004 ("nomes novos, fora do banco"). A recomendação técnica anterior era C (fila no Mac com prazo diferenciado); **o dono escolheu A**.
+
+### A decisão
+1. **Nome fora do banco (cache miss) é gerado no próprio worker de produção** (Google Cloud Run, D-005), com o **mesmo modelo local da D-004** (Chatterbox Multilingual), a **mesma voz de referência** da narração e o **mesmo `vozHash`** do pipeline do banco.
+2. Depois de gerado, o áudio **entra no cache/Storage** e o pedido segue para a montagem normal. **Cada nome é gerado uma única vez** e reaproveitado para sempre (no banco de dados e no Storage, como os nomes pré-aquecidos).
+3. **A promessa ao cliente continua: qualquer nome, em minutos.** Sem fila no Mac do dono e sem prazo diferenciado na vitrine.
+
+### Como entra no desenho
+- **Mesmo código para o banco e para a produção:** o provedor `TTSLocal` e o script `scripts/tts-local/tts_local.py`. No worker, o processo do modelo fica **carregado e reaproveitado** enquanto a instância estiver quente.
+- **Mesmo tratamento de áudio:** o cache guarda o áudio bruto padronizado (WAV 48 kHz mono). A cadeia de voz, a EQ, o ambiente e o loudness são aplicados **na montagem**, igualmente para nomes do banco e nomes novos (`filtroVoz`).
+- **Concorrência:** dois pedidos simultâneos com o mesmo nome novo geram o áudio **uma vez só**, por uma trava no Postgres (*advisory lock*) por frase. Quem chega depois espera e usa o que ficou no cache. Uma nova tentativa da fila também encontra o nome já gerado.
+- **Pesos do modelo e dimensionamento:** medidos nesta rodada. Os números estão no plano §5.6 e o passo a passo em `docs/deploy.md`.
+- **Falha de geração:** a política de emergência **não foi decidida**. Hoje o pedido volta à fila e, depois de 3 tentativas, fica em "erro" para revisão. A proposta está em `docs/PROPOSTAS.md`, para decisão do dono.
+
 ---
 
 ## Pendentes de decisão do dono
@@ -129,7 +144,8 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 | Decisão | Prazo sugerido | Onde estão as opções | O que trava |
 |---|---|---|---|
 | **Voz do Papai Noel no Magnific** (escolha final; aprovada no teste cego) | **21/12, manhã** | `docs/narracao-magnific.md` (critérios e parâmetros) | Narração mestre (E3) e a referência da clonagem local |
-| **Nomes novos fora do banco** (D-004, ponto aberto) | **21/12** | `docs/nomes-novos.md` | Como o MVP atende qualquer nome sem API |
+| ~~Nomes novos fora do banco~~ | — | **Decidido na D-006 (opção A)** | — |
+| **Comportamento quando a geração do nome falha no servidor** (D-006) | Antes do go-live | `docs/PROPOSTAS.md` | O que o cliente recebe se o modelo falhar para um nome |
 | Clonagem local aprovada no teste cego de emenda? | Depois da narração pronta | `docs/teste-cego-voz/README.md` | Banco de nomes e nomes novos |
 | Termos de uso: usar a narração gerada no Magnific/ElevenLabs como referência de clonagem local | Antes de gerar o banco | `docs/narracao-magnific.md`, seção "Termos e direitos" | Banco de nomes (risco jurídico) |
 | **Preço de lançamento** | 22/12 | Plano §5.3 | Valor da cobrança Pix e texto da landing |
