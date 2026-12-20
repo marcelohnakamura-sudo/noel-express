@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vídeo do Papai Noel com o nome do seu filho</title>
+<meta name="description" content="O Papai Noel chama sua criança pelo nome e pede ajuda para achar os presentes perdidos. Vídeo de 60 a 80 segundos por R$ 4,90 no Pix.">
+<meta name="theme-color" content="#b3121f">
+<style>
+:root{
+  --red:#b3121f;--red-2:#8c0d18;--green:#0f5132;--green-2:#0a3b24;--gold:#f2c230;
+  --cream:#fff8ef;--paper:#fff;--ink:#1d1a17;--muted:#6b625a;--line:#eadfce;
+  --r:18px;--shadow:0 14px 34px -18px rgba(60,20,10,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);
+  font:400 17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:88px}
+.w{max-width:540px;margin:0 auto;padding:0 18px}
+h1,h2{line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;font-weight:900}
+h1{font-size:clamp(28px,7.6vw,40px)}
+h1 em{font-style:normal;color:var(--gold)}
+h2{font-size:clamp(24px,6.2vw,32px)}
+p{margin:0 0 14px}
+button{font:inherit;cursor:pointer}
+
+/* faixa de teste */
+.teste{display:none;background:#ffe08a;color:#5a4300;font-size:14px;text-align:center;padding:8px 12px;font-weight:600}
+.teste.on{display:block}
+
+/* topo */
+.hero{background:linear-gradient(180deg,var(--red) 0%,var(--red-2) 100%);color:#fff;padding:18px 0 30px;text-align:center;border-radius:0 0 28px 28px}
+.marca{font-weight:800;font-size:15px;opacity:.9;margin-bottom:14px;letter-spacing:.02em}
+.hero .sub{opacity:.95;margin:0 auto 18px;max-width:420px}
+.preco{display:inline-flex;align-items:baseline;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:700;margin-bottom:18px}
+.preco b{font-size:24px;color:var(--gold)}
+
+.cta{display:block;width:100%;border:0;border-radius:999px;background:var(--gold);color:#3b2a00;
+  font-weight:900;font-size:19px;padding:17px 20px;text-decoration:none;text-align:center;
+  box-shadow:0 10px 22px -10px rgba(0,0,0,.5);transition:transform .15s}
+.cta:active{transform:scale(.98)}
+.cta.verde{background:#25d366;color:#06361b}
+.cta.pulsa{animation:pulsa 1.2s ease-in-out 3}
+@keyframes pulsa{50%{transform:scale(1.04)}}
+.nota{font-size:14px;opacity:.85;margin-top:10px}
+
+/* mini caça aos presentes */
+.jogo{background:var(--paper);border-radius:var(--r);box-shadow:var(--shadow);margin:-6px auto 0;padding:14px;position:relative;top:18px;color:var(--ink)}
+.jogo .titulo{font-weight:800;margin-bottom:8px;font-size:16px}
+.jogo svg{display:block;width:100%;height:auto;border-radius:12px;touch-action:manipulation}
+.placar{display:flex;justify-content:center;gap:8px;margin-top:10px;font-weight:700;font-size:15px;align-items:center}
+.placar i{width:22px;height:22px;border-radius:6px;background:#eee;display:inline-block;transition:background .3s}
+.placar i.ok{background:var(--red);box-shadow:inset 0 0 0 4px var(--gold)}
+.achou{display:none;margin-top:10px;font-weight:700;color:var(--green)}
+.achou.on{display:block}
+.presente{cursor:pointer}
+.presente.ok{animation:sobe .6s forwards;pointer-events:none}
+@keyframes sobe{40%{transform:translateY(-10px) scale(1.4)}100%{transform:translateY(-14px) scale(1.25);opacity:.95}}
+.floco{animation:cai linear infinite}
+@keyframes cai{from{transform:translateY(-20px)}to{transform:translateY(320px)}}
+
+/* seções */
+section{padding:42px 0 6px}
+.passos{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.passos li{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+.passos .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-weight:900;display:grid;place-items:center}
+.passos b{display:block}
+.lista{padding:0;margin:0;list-style:none;display:grid;gap:10px}
+.lista li{padding-left:34px;position:relative}
+.lista li:before{content:"🎁";position:absolute;left:0;top:0}
+
+/* pedido */
+.caixa{background:var(--paper);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;border-top:6px solid var(--green)}
+label{display:block;font-weight:700;margin:0 0 6px}
+label small{font-weight:400;color:var(--muted)}
+input{width:100%;font:inherit;font-size:18px;padding:14px;border:2px solid var(--line);border-radius:12px;background:#fffdf9;margin-bottom:14px}
+input:focus{outline:none;border-color:var(--green)}
+.erro{color:var(--red);font-size:14px;font-weight:600;margin:-8px 0 12px;display:none}
+.erro.on{display:block}
+.resumo{background:var(--cream);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.codigo{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.04em}
+textarea{width:100%;font:13px/1.35 ui-monospace,Menlo,monospace;padding:10px;border:2px dashed var(--line);border-radius:12px;resize:none;height:76px;margin:6px 0 12px;background:#fffdf9;color:var(--muted)}
+.passo-pag{display:flex;gap:10px;align-items:center;font-weight:800;margin:16px 0 8px}
+.passo-pag span{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:14px}
+details{margin:4px 0 6px;font-size:15px}
+summary{cursor:pointer;color:var(--green);font-weight:700}
+#qr{display:grid;place-items:center;padding:12px 0}
+#qr img{width:220px;height:220px;image-rendering:pixelated}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;margin-top:12px;padding:0}
+.oculto{display:none!important}
+
+/* dúvidas */
+.faq details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.faq summary{color:var(--ink)}
+.faq p{margin:10px 0 0;color:var(--muted);font-size:16px}
+
+footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 0 20px}
+
+/* barra fixa no celular */
+.fixa{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(255,248,239,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);transition:transform .25s;z-index:5}
+.fixa.some{transform:translateY(110%)}
+.fixa .cta{max-width:508px;margin:0 auto;font-size:17px;padding:14px}
+
+@media (min-width:720px){
+  body{padding-bottom:0}
+  .fixa{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="teste" id="teste">MODO TESTE: preencha o config.js (chave Pix e WhatsApp) antes de divulgar.</div>
+
+<header class="hero">
+  <div class="w">
+    <div class="marca" data-marca>🎅 Noel Express</div>
+    <h1>O Papai Noel chama seu filho <em>pelo nome</em> e pede ajuda para achar os presentes perdidos</h1>
+    <p class="sub">Um vídeo de 60 a 80 segundos, feito para a sua criança. Ela assiste procurando os presentes escondidos nas cenas de Natal, e no fim o Papai Noel conta quantos ela achou.</p>
+    <div class="preco">Só <b data-preco>R$ 4,90</b> no Pix</div>
+    <a class="cta" href="#pedido">Quero o vídeo do meu filho</a>
+    <div class="nota">Sem cadastro · Só o primeiro nome · Chega no WhatsApp</div>
+
+    <div class="jogo" aria-label="Mini caça aos presentes">
+      <div class="titulo">Teste agora: ache os 3 presentes que os duendes perderam 👇</div>
+      <svg viewBox="0 0 360 300" role="img" aria-label="Cena de Natal com o Papai Noel e três presentes escondidos">
+        <defs>
+          <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2545"/><stop offset="1" stop-color="#1d4e89"/></linearGradient>
+          <symbol id="caixa" viewBox="0 0 20 20">
+            <rect x="1" y="6" width="18" height="13" rx="2" fill="#d01818"/>
+            <rect x="0" y="4" width="20" height="5" rx="1.5" fill="#e52424"/>
+            <rect x="8.5" y="4" width="3" height="15" fill="#f2c230"/>
+            <path d="M10 4 C6 -1 3 3 10 4 C17 3 14 -1 10 4Z" fill="#f2c230"/>
+          </symbol>
+        </defs>
+        <rect width="360" height="300" fill="url(#ceu)"/>
+        <circle cx="300" cy="44" r="18" fill="#fff6d5"/><circle cx="308" cy="38" r="16" fill="url(#ceu)" opacity=".9"/>
+        <g fill="#fff" opacity=".8"><circle cx="40" cy="30" r="1.4"/><circle cx="90" cy="60" r="1"/><circle cx="150" cy="22" r="1.3"/><circle cx="220" cy="50" r="1"/><circle cx="250" cy="18" r="1.4"/><circle cx="340" cy="90" r="1"/></g>
+        <!-- chão -->
+        <path d="M0 232 Q90 214 180 228 T360 224 V300 H0Z" fill="#eef4fb"/>
+        <!-- casa -->
+        <rect x="88" y="104" width="16" height="40" fill="#7a2e1c"/>
+        <rect x="85" y="100" width="22" height="7" rx="2" fill="#fff"/>
+        <rect x="22" y="150" width="96" height="84" fill="#9c3f24"/>
+        <path d="M12 154 L70 108 L128 154Z" fill="#5c1f12"/>
+        <path d="M12 154 L70 108 L128 154" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+        <rect x="40" y="172" width="26" height="24" rx="3" fill="#ffd36b"/>
+        <rect x="80" y="190" width="22" height="44" rx="3" fill="#3d150b"/>
+        <!-- árvore -->
+        <rect x="292" y="214" width="14" height="22" fill="#5c3a1a"/>
+        <g fill="#16703f"><path d="M299 112 L262 176 H336Z"/><path d="M299 140 L254 206 H344Z"/><path d="M299 166 L246 226 H352Z"/></g>
+        <g><circle cx="286" cy="170" r="4" fill="#f2c230"/><circle cx="312" cy="190" r="4" fill="#e52424"/><circle cx="278" cy="212" r="4" fill="#5fb0ff"/><circle cx="322" cy="214" r="4" fill="#f2c230"/></g>
+        <path d="M299 100 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#f2c230"/>
+        <!-- Papai Noel -->
+        <g>
+          <ellipse cx="185" cy="236" rx="44" ry="40" fill="#c81d25"/>
+          <rect x="141" y="234" width="88" height="10" fill="#1d1a17"/>
+          <rect x="176" y="232" width="18" height="14" rx="2" fill="none" stroke="#f2c230" stroke-width="3"/>
+          <rect x="179" y="200" width="12" height="76" fill="#fff" opacity=".9"/>
+          <path d="M224 222 Q244 204 246 182" stroke="#c81d25" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <rect x="236" y="174" width="18" height="8" rx="3" fill="#fff" transform="rotate(-12 245 178)"/>
+          <circle cx="247" cy="167" r="8" fill="#1f5f3b"/>
+          <path d="M146 222 Q132 242 140 262" stroke="#c81d25" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <circle cx="141" cy="266" r="8" fill="#1f5f3b"/>
+          <circle cx="185" cy="166" r="24" fill="#f6c9a8"/>
+          <path d="M157 170 Q156 214 185 218 Q214 214 213 170 Q200 186 185 186 Q170 186 157 170Z" fill="#fff"/>
+          <ellipse cx="176" cy="178" rx="10" ry="5" fill="#fff"/><ellipse cx="194" cy="178" rx="10" ry="5" fill="#fff"/>
+          <circle cx="185" cy="172" r="4.5" fill="#e8907f"/>
+          <circle cx="176" cy="162" r="2.6" fill="#1d1a17"/><circle cx="194" cy="162" r="2.6" fill="#1d1a17"/>
+          <path d="M171 155 q5 -4 10 0 M189 155 q5 -4 10 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="168" cy="171" r="4" fill="#f08a8a" opacity=".5"/><circle cx="202" cy="171" r="4" fill="#f08a8a" opacity=".5"/>
+          <path d="M160 150 Q170 112 214 122 Q228 128 226 138 Q214 132 208 150Z" fill="#c81d25"/>
+          <rect x="157" y="145" width="56" height="12" rx="6" fill="#fff"/>
+          <circle cx="227" cy="139" r="7" fill="#fff"/>
+        </g>
+        <!-- presentes escondidos -->
+        <g class="presente" data-p="1" style="transform-box:fill-box;transform-origin:center">
+          <circle cx="96" cy="94" r="18" fill="transparent"/>
+          <use href="#caixa" x="88" y="85" width="16" height="16"/>
+        </g>
+        <g class="presente" data-p="2" style="transform-box:fill-box;transform-origin:center">
+          <circle cx="341" cy="222" r="18" fill="transparent"/>
+          <use href="#caixa" x="333" y="212" width="18" height="18"/>
+        </g>
+        <path d="M330 226 L352 226 L346 218Z" fill="#16703f" pointer-events="none"/>
+        <g class="presente" data-p="3" style="transform-box:fill-box;transform-origin:center">
+          <circle cx="40" cy="262" r="20" fill="transparent"/>
+          <use href="#caixa" x="29" y="249" width="22" height="22"/>
+        </g>
+        <ellipse cx="44" cy="272" rx="34" ry="11" fill="#fff" pointer-events="none"/>
+        <!-- neve -->
+        <g fill="#fff" pointer-events="none" opacity=".85">
+          <circle class="floco" cx="30" cy="0" r="2" style="animation-duration:7s"/>
+          <circle class="floco" cx="120" cy="-40" r="1.6" style="animation-duration:9s;animation-delay:-3s"/>
+          <circle class="floco" cx="200" cy="-10" r="2.2" style="animation-duration:8s;animation-delay:-5s"/>
+          <circle class="floco" cx="260" cy="-30" r="1.5" style="animation-duration:10s;animation-delay:-1s"/>
+          <circle class="floco" cx="330" cy="-20" r="2" style="animation-duration:7.5s;animation-delay:-6s"/>
+        </g>
+      </svg>
+      <div class="placar" aria-live="polite"><span id="contagem">0 de 3</span> <i></i><i></i><i></i></div>
+      <div class="achou" id="achou">Você achou todos! 🎉 No vídeo é assim, só que o Papai Noel chama a sua criança pelo nome.</div>
+    </div>
+  </div>
+</header>
+
+<main class="w">
+  <section>
+    <h2>Como funciona</h2>
+    <ol class="passos">
+      <li><span class="n">1</span><div><b>Digite o nome da criança</b>Só o primeiro nome. Se quiser, diga quem está dando o presente.</div></li>
+      <li><span class="n">2</span><div><b>Pague <span data-preco>R$ 4,90</span> no Pix</b>Copia e cola, direto do seu banco.</div></li>
+      <li><span class="n">3</span><div><b>Receba no WhatsApp</b>Em até <span data-prazo>3 horas</span>, pronto para mostrar no celular ou na TV.</div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>O que a criança vê</h2>
+    <ul class="lista">
+      <li>O Papai Noel chamando ela <b>pelo nome</b> e pedindo ajuda</li>
+      <li>Uma <b>caça aos presentes</b> que os duendes esconderam pela oficina, pela vila e pela árvore</li>
+      <li>No fim, o Papai Noel <b>conta quantos presentes havia</b>, e ela confere se achou todos</li>
+      <li>De 60 a 80 segundos, do jeito certo para prender a atenção e dar vontade de assistir de novo</li>
+    </ul>
+  </section>
+
+  <section id="pedido">
+    <h2>Faça o pedido</h2>
+
+    <form class="caixa" id="form" novalidate>
+      <label for="nome">Primeiro nome da criança</label>
+      <input id="nome" name="nome" autocomplete="off" autocapitalize="words" maxlength="30" placeholder="Ex.: Valentina" required>
+      <div class="erro" id="erro-nome">Use só letras (sem números), até 30.</div>
+
+      <label for="de">Quem está dando o presente <small>(opcional)</small></label>
+      <input id="de" name="de" autocomplete="off" autocapitalize="words" maxlength="30" placeholder="Ex.: Vovó Lúcia">
+      <div class="erro" id="erro-de">Use só letras (sem números), até 30.</div>
+
+      <button class="cta" type="submit">Gerar Pix de <span data-preco>R$ 4,90</span></button>
+      <div class="nota" style="text-align:center;color:var(--muted)">Usamos o nome só para fazer o vídeo.</div>
+    </form>
+
+    <div class="caixa oculto" id="pagamento">
+      <div class="resumo">
+        Pedido <span class="codigo" id="r-codigo"></span><br>
+        Vídeo para <b id="r-nome"></b><span id="r-de-linha"> · de <b id="r-de"></b></span><br>
+        Valor: <b data-preco>R$ 4,90</b>
+      </div>
+
+      <div class="passo-pag"><span>1</span>Pague com Pix copia e cola</div>
+      <textarea id="pix" readonly aria-label="Código Pix copia e cola"></textarea>
+      <button class="cta" type="button" id="copiar">Copiar código Pix</button>
+      <div class="nota" style="text-align:center;color:var(--muted)">Abra o app do seu banco › Pix › Copia e cola</div>
+      <details id="ver-qr">
+        <summary>Vai pagar por outro aparelho? Mostrar QR Code</summary>
+        <div id="qr"></div>
+      </details>
+
+      <div class="passo-pag"><span>2</span>Mande o comprovante</div>
+      <p style="font-size:15px;color:var(--muted);margin-bottom:10px">É pelo WhatsApp que o vídeo chega para você.</p>
+      <a class="cta verde" id="zap" target="_blank" rel="noopener">Já paguei: enviar comprovante</a>
+
+      <button class="link" type="button" id="novo">Fazer outro pedido</button>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>Dúvidas</h2>
+    <details><summary>Quando o vídeo chega?</summary><p>Em até <span data-prazo>3 horas</span> depois do comprovante, no mesmo WhatsApp.</p></details>
+    <details><summary>Funciona na TV?</summary><p>Sim. Você recebe o arquivo do vídeo: dá para assistir no celular, espelhar na TV, guardar e mandar para os avós.</p></details>
+    <details><summary>Preciso mandar foto ou idade?</summary><p>Não. Só o primeiro nome da criança.</p></details>
+    <details><summary>O nome do meu filho é diferente. Funciona?</summary><p>Funciona. O nome é feito para cada pedido; não dependemos de uma lista de nomes prontos.</p></details>
+    <details><summary>É o Papai Noel de verdade?</summary><p>É um vídeo de personagem feito com tecnologia, incluindo inteligência artificial. A magia fica por conta da sua criança.</p></details>
+  </section>
+</main>
+
+<footer>
+  <div class="w"><span data-marca>Noel Express</span> · Vídeo de personagem feito com tecnologia, incluindo inteligência artificial.<br><a id="contato" href="#" style="color:inherit">Fale com a gente no WhatsApp</a></div>
+</footer>
+
+<div class="fixa" id="fixa"><a class="cta" href="#pedido" id="fixa-cta">Quero o vídeo · <span data-preco>R$ 4,90</span></a></div>
+
+<script src="config.js"></script>
+<script src="pix.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+(function () {
+  const C = window.NOEL_CONFIG || {};
+  const pixCfg = C.pix || {};
+  const preco = Number(C.preco || 4.9);
+  const precoTxt = "R$ " + preco.toFixed(2).replace(".", ",");
+  const zapNum = String(C.whatsapp || "").replace(/\D/g, "");
+  const $ = (id) => document.getElementById(id);
+
+  // Sem configuração real, a página avisa e não deixa ninguém pagar para a chave errada
+  const emTeste = !pixCfg.chave || /SUA-CHAVE|exemplo/i.test(pixCfg.chave) || !zapNum || zapNum === "5511999999999";
+  if (emTeste) $("teste").classList.add("on");
+
+  document.querySelectorAll("[data-preco]").forEach((el) => (el.textContent = precoTxt));
+  if (C.prazo) document.querySelectorAll("[data-prazo]").forEach((el) => (el.textContent = C.prazo));
+  if (C.marca) document.querySelectorAll("[data-marca]").forEach((el) => {
+    el.textContent = (el.classList.contains("marca") ? "🎅 " : "") + C.marca;
+  });
+  $("contato").href = "https://wa.me/" + zapNum;
+
+  // ---- mini caça aos presentes
+  let achados = 0;
+  document.querySelectorAll(".presente").forEach((g) => {
+    g.addEventListener("click", () => {
+      if (g.classList.contains("ok")) return;
+      g.classList.add("ok");
+      achados++;
+      $("contagem").textContent = achados + " de 3";
+      document.querySelectorAll(".placar i")[achados - 1].classList.add("ok");
+      if (navigator.vibrate) navigator.vibrate(30);
+      if (achados === 3) {
+        registrar("jogo_completo");
+        $("achou").classList.add("on");
+        const cta = document.querySelector(".hero .cta");
+        cta.classList.add("pulsa");
+      }
+    });
+  });
+
+  // ---- barra fixa some quando o pedido está na tela
+  const fixa = $("fixa");
+  new IntersectionObserver((e) => fixa.classList.toggle("some", e[0].isIntersecting))
+    .observe($("pedido"));
+
+  // ---- pedido
+  const NOME = /^\p{L}+(?:[ '\-]\p{L}+)*$/u;
+  const limpa = (s) => s.replace(/\s+/g, " ").trim();
+  const valido = (s) => s.length >= 1 && s.length <= 30 && NOME.test(s);
+  const CHAVE = "noel-pedido";
+
+  // ---- eventos para o painel (opcional): se config.eventosUrl existir, cada
+  // passo do funil é enviado para lá. Falha de envio nunca trava a compra.
+  const sessao = Math.random().toString(36).slice(2, 10);
+  function registrar(evento, dados) {
+    if (!C.eventosUrl) return;
+    const corpo = JSON.stringify({ evento, sessao, quando: new Date().toISOString(),
+      origem: location.search.slice(1) || null, ...dados });
+    try {
+      if (!(navigator.sendBeacon && navigator.sendBeacon(C.eventosUrl, corpo)))
+        fetch(C.eventosUrl, { method: "POST", mode: "no-cors", body: corpo, keepalive: true });
+    } catch (_) {}
+  }
+  registrar("visita");
+
+  function codigo() {
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const r = crypto.getRandomValues(new Uint8Array(6));
+    return "NOEL" + Array.from(r, (b) => abc[b % abc.length]).join("");
+  }
+
+  function mostrarPagamento(p) {
+    $("form").classList.add("oculto");
+    $("pagamento").classList.remove("oculto");
+    $("r-codigo").textContent = p.codigo;
+    $("fixa-cta").textContent = "Continuar meu pedido ›";
+    $("r-nome").textContent = p.nome;
+    $("r-de").textContent = p.de || "";
+    $("r-de-linha").classList.toggle("oculto", !p.de);
+
+    const copiaECola = pixCopiaECola({
+      chave: pixCfg.chave || "", nome: pixCfg.nome || "", cidade: pixCfg.cidade || "",
+      valor: preco, txid: p.codigo,
+    });
+    $("pix").value = copiaECola;
+
+    $("qr").textContent = "";
+    if (window.qrcode) {
+      const qr = qrcode(0, "M");
+      qr.addData(copiaECola);
+      qr.make();
+      $("qr").innerHTML = qr.createImgTag(6, 8, "QR Code do Pix");
+    }
+
+    const msg = [
+      "Olá! Fiz o pedido " + p.codigo + " 🎅",
+      "Criança: " + p.nome,
+      p.de ? "De: " + p.de : null,
+      "Valor: " + precoTxt,
+      "Segue o comprovante do Pix:",
+    ].filter(Boolean).join("\n");
+    $("zap").href = "https://wa.me/" + zapNum + "?text=" + encodeURIComponent(msg);
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nome = limpa($("nome").value);
+    const de = limpa($("de").value);
+    const okNome = valido(nome), okDe = !de || valido(de);
+    $("erro-nome").classList.toggle("on", !okNome);
+    $("erro-de").classList.toggle("on", !okDe);
+    if (!okNome) return $("nome").focus();
+    if (!okDe) return $("de").focus();
+
+    const p = { codigo: codigo(), nome, de, criado: Date.now() };
+    // guarda o pedido: o celular pode recarregar a página na volta do app do banco
+    try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch (_) {}
+    mostrarPagamento(p);
+    registrar("pix_gerado", { codigo: p.codigo, nome: p.nome, de: p.de || null, valor: preco });
+    $("pedido").scrollIntoView({ behavior: "smooth" });
+  });
+
+  $("copiar").addEventListener("click", async () => {
+    const txt = $("pix").value;
+    try { await navigator.clipboard.writeText(txt); }
+    catch (_) { $("pix").select(); document.execCommand("copy"); }
+    $("copiar").textContent = "Copiado! Agora cole no app do banco";
+    registrar("pix_copiado", { codigo: $("r-codigo").textContent });
+    setTimeout(() => ($("copiar").textContent = "Copiar código Pix"), 4000);
+  });
+
+  $("zap").addEventListener("click", () => {
+    const p = JSON.parse(localStorage.getItem(CHAVE) || "{}");
+    registrar("comprovante_clicado", { codigo: p.codigo || null });
+  });
+
+  $("novo").addEventListener("click", () => {
+    try { localStorage.removeItem(CHAVE); } catch (_) {}
+    $("pagamento").classList.add("oculto");
+    $("form").classList.remove("oculto");
+    $("form").reset();
+    $("fixa-cta").textContent = "Quero o vídeo · " + precoTxt;
+    $("nome").focus();
+  });
+
+  // pedido em andamento (até 24 h) volta direto para o pagamento
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE) || "null");
+    if (salvo && Date.now() - salvo.criado < 864e5 && valido(salvo.nome)) {
+      mostrarPagamento(salvo);
+      requestAnimationFrame(() => $("pedido").scrollIntoView());
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

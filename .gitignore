@@ -3,3 +3,4 @@ poc/cache/
 poc/assets/*.mp4
 __pycache__/
 poc/vozes/
+landing/config.js
