@@ -1,0 +1,18 @@
+# MODELO — trocar pela lista real (ver README.md desta pasta).
+# Um nome por linha, mais comuns primeiro. "#" inicia comentário.
+# Por enquanto: os nomes difíceis do teste cego, para exercitar o pipeline.
+Maria Eduarda
+Kauê
+Thalyta
+Ýago
+Heitor
+Ícaro
+João Pedro
+Enzo Gabriel
+Maitê
+Davi Lucca
+Ayla
+Gael
+Benício
+Anthony
+Isis

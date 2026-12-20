@@ -1,0 +1,14 @@
+# Quem dá o presente (slot "presenteador"; até 3 palavras e 25 caracteres).
+# MODELO inicial: revisar e completar. Uso: cache:pre-aquecer --campo presenteador --lista ...
+Mamãe
+Papai
+Vovó
+Vovô
+Mamãe e Papai
+Vovó e Vovô
+Titia
+Titio
+Dinda
+Dindo
+Madrinha
+Padrinho
