@@ -2,7 +2,7 @@
 
 Data: 20/12/2026 (domingo). Natal: sexta, 25/12. Base: `docs/brief-produto.md` (fonte da verdade) e `docs/ENTENDIMENTO.md` (pipeline e riscos).
 
-> **Atualização de 20/12/2026 — decisões do dono (`docs/DECISOES.md`):** **Opção A** (D-001): mínimo vendável no ar até **23/12/2026**, com go-live só após aprovação expressa. **Mercado Pago** (D-002) é o provedor de pagamento principal. Este plano segue a Opção A como caminho oficial. **Hospedagem decidida na D-005** (Vercel + Supabase + Cloud Run; §1 e §5.6).
+> **Atualização de 20/12/2026 — decisões do dono (`docs/DECISOES.md`):** **Opção A** (D-001): mínimo vendável no ar até **23/12/2026**, com go-live só após aprovação expressa. **Mercado Pago** (D-002) é o provedor de pagamento principal. Este plano segue a Opção A como caminho oficial. **Hospedagem decidida na D-005** (Vercel + Supabase + Cloud Run; §1 e §5.6). **Nomes novos decididos na D-006:** gerados no próprio worker (opção A), com dimensionamento medido no §5.6.
 
 > **Processo de trabalho com colaboradores (20/12/2026):** regras de branch, frentes e segredos em `docs/COLABORACAO.md` (resumo no `CLAUDE.md`). A proteção da `main` e os convites são ações do dono, guiadas pelo checklist do guia.
 
@@ -102,7 +102,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 4. Render automático (fila + worker) e e-mail com link.
 5. "Meus vídeos": acesso pelo link mágico do e-mail, que lista todos os vídeos daquele e-mail, com assistir e baixar. O login por código de 6 dígitos entra se der tempo; senão, logo depois do Natal.
 6. Painel interno mínimo: lista de pedidos com status, botão "renderizar de novo", campo de pronúncia.
-7. Nomes **só com modelo local** (D-004), na voz clonada da narração premium. Cada nome gerado entra no cache. O caminho dos nomes fora do banco é decisão do dono (`docs/nomes-novos.md`); a sugestão é pré-aquecer no Mac, antes do lançamento, os nomes mais comuns que der tempo (E2b antecipada em parte).
+7. Nomes **só com modelo local** (D-004), na voz clonada da narração premium. Cada nome gerado entra no cache. Nome fora do banco é **gerado no próprio worker** (D-006, opção A), uma vez só, e entra no cache. Pré-aquecer no Mac os nomes mais comuns continua útil: pedido com nome do banco sai ~1 min mais rápido e custa menos.
 8. Termos de uso, política de privacidade (LGPD, dado de criança) e política de reembolso publicadas.
 
 **Fica para depois do Natal:** login por código (se não couber), prévia do nome antes de pagar, nome na tela, versão vertical, cache de ~5.000 nomes revisado, analytics de funil, cupons, testes A/B de preço, observabilidade completa, testes de carga, e tudo o que o brief já põe fora da v1 (fotos, irmãos, ligação, edições, idiomas).
@@ -114,7 +114,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 | Dia | Código (esta sessão) | Fora do código (dono / criação) |
 |---|---|---|
 | **Dom 20/12** | E0 esqueleto ✔ · E1 pipeline local com assets provisórios · **E5 adiantada** (adaptador Mercado Pago simulado, webhook idempotente, fila, tela de pagamento) · teste cego de voz preparado | ✔ Opção A e Mercado Pago decididos · **abrir a conta no Mercado Pago** e criar a aplicação (credenciais de teste e de produção) · decidir formato 16:9 ou 9:16 · liberar as chaves de TTS para o teste cego (com aprovação de custo) |
-| **Seg 21/12** | `narracao:montar` com o que chegar do Magnific · clonagem local (E2) e `teste-emenda` · E4 web (landing + formulário) · ligar credenciais de **teste** do Mercado Pago | **Escolher a voz no Magnific** (manhã, `docs/narracao-magnific.md`) · aprovar o texto da narração · **gerar a narração** por segmento · rodar a clonagem e o teste de emenda no Mac · decidir o caminho dos nomes novos · gerar cenas Seedance/Veo · escolher stock e trilha com licença |
+| **Seg 21/12** | `narracao:montar` com o que chegar do Magnific · clonagem local (E2) e `teste-emenda` · E4 web (landing + formulário) · ligar credenciais de **teste** do Mercado Pago | **Escolher a voz no Magnific** (manhã, `docs/narracao-magnific.md`) · aprovar o texto da narração · **gerar a narração** por segmento · rodar a clonagem e o teste de emenda no Mac · ~~decidir o caminho dos nomes novos~~ (D-006) · gerar cenas Seedance/Veo · escolher stock e trilha com licença |
 | **Ter 22/12** | E6 entrega (página do vídeo, e-mail, meus vídeos) · E7 painel · E3 montar o master v1 com os assets que chegarem | Decidir preço, marca/domínio, hospedagem e e-mail · conta Mercado Pago aprovada para produção |
 | **Qua 23/12** | E8 go-live (**só com aprovação expressa**) · webhook de produção apontado para a URL pública | Teste de compra real de baixo valor · aprovar o go-live · vendas ligadas até meio-dia |
 | **Qui 24/12 – Sex 25/12** | E9 operação: monitorar fila e erros, reprocessar, suporte | Divulgação (decisão do dono) |
@@ -146,7 +146,9 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 ### E2 — Nomes com clonagem local por referência + cache *(21–22/12; depende da narração premium, D-004)*
 - **Modelo:** TTS local que clona a voz a partir de um **áudio de referência** extraído da própria narração premium. Recomendação e justificativa em `scripts/tts-local/README.md` (Chatterbox Multilingual como principal; Kokoro com conversor de timbre como plano B).
 - **Entrada:** os segmentos de referência da narração (`narracao:montar --referencia`) e a lista de nomes. **Saída:** frases-slot no cache, com o `vozHash` da voz clonada (modelo + hash da referência).
-- **Quem roda:** o dono, no Mac (custo zero). O caminho dos nomes **fora do banco** depende da decisão em `docs/nomes-novos.md`.
+- **Quem roda:** o dono, no Mac (custo zero), para o banco. Nomes **fora do banco** são gerados no próprio worker do Cloud Run (D-006), com o mesmo `TTSLocal`, a mesma referência e o mesmo `vozHash`.
+- **Nome novo no servidor (D-006):** processo do modelo carregado uma vez por instância; trava no Postgres para gerar cada frase uma vez só; falha sem gravar nada no cache, e a fila tenta de novo. O comportamento de emergência quando a geração falha está em `docs/PROPOSTAS.md` (P-001), **para decisão do dono**.
+- **Mesma versão do modelo no Mac e na imagem:** a revisão dos pesos do Hugging Face usada no banco tem que ser a mesma embutida na imagem (`docs/deploy.md`, 3.3).
 - **Teste cego de emenda** (`docs/teste-cego-voz/`): trechos da narração real com o nome clonado encaixado, misturados a trechos de controle gravados inteiros no Magnific. O ouvinte não sabe onde estaria o corte.
 - **Mesmo tratamento de áudio:** `audio.cadeiaVoz` do roteiro é aplicada igualmente aos segmentos da narração e às frases-slot, com o mesmo alvo de loudness.
 - **Regra de uma voz por vídeo:** o manifesto do roteiro declara a `vozMestre` (a voz da narração mestre) e as `vozesCompativeis` (vazio por padrão). O worker recusa renderizar com um TTS que não seja a voz mestre ou uma voz declarada compatível, e só busca no cache áudios dessas vozes. Assim, voz local e voz da API nunca se misturam por acidente: a mistura só existe se for aprovada no teste de emenda mista.
@@ -155,7 +157,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 
 ### E2b — Banco inicial de nomes, local *(PÓS-MVP; não bloqueia nenhuma etapa; D-003)*
 - **Quem roda:** o dono, no Mac, via Claude Code. Custo zero por nome (modelo local, voz clonada da narração premium; D-004).
-- **Quando:** previsto para depois do MVP (D-003). Com "nomes só local" (D-004), a sugestão é **antecipar o que der** antes do lançamento, para reduzir os pedidos que esperam nome novo. Decisão do dono.
+- **Quando:** previsto para depois do MVP (D-003). Com a D-006, o banco deixa de ser obrigatório para atender qualquer nome; antecipar os nomes mais comuns só reduz tempo (~1 min por pedido) e custo de processamento. Decisão do dono.
 - **Entrada:** `assets/nomes/nomes-comuns.txt` (um nome por linha), montada a partir da fonte sugerida em `assets/nomes/README.md` (`pnpm --filter @noel/worker nomes:ibge` baixa o ranking público do IBGE no Mac).
 - **Execução:** `pnpm --filter @noel/worker cache:pre-aquecer --lista assets/nomes/nomes-comuns.txt --provedor local`. Valida e normaliza cada nome com `@noel/core`, gera as frases de todos os slots de nome do roteiro, grava no storage e na tabela `tts_cache` (`origem = pre_aquecido`). Pode ser interrompido e retomado: pula o que já está no cache.
 - **Saída:** relatório com nomes lidos, recusados (e por quê), repetidos, já em cache, gerados e falhas, caracteres e custo (zero no local).
@@ -263,26 +265,61 @@ Sugestão técnica: fazer um **teste cego de 30 minutos** com 2–3 provedores u
 
 ### 5.6 Hospedagem — ✔ decidida na D-005 (Vercel + Supabase + Cloud Run)
 
-**Custo do worker por vídeo (estimativa)**
+**Dimensionamento do worker com o nome novo no servidor (D-006, medido em 20/12)**
+
+O que foi medido: o Chatterbox Multilingual 0.1.7 em CPU (`scripts/tts-local/benchmark_cpu.py`), numa VM Intel Xeon 2,1 GHz, limitando os núcleos como o Cloud Run limita as vCPUs (`taskset`).
+- **Pesos aleatórios com a mesma arquitetura** (T3 de 536 M parâmetros, S3Gen de 264 M, codificador de voz de 1,4 M) e o número de tokens de fala fixado por frase. O custo de cálculo não depende do valor dos pesos.
+- Os pesos reais **não puderam ser baixados** desta sessão (Hugging Face bloqueado). Com o modelo real, o tamanho de cada frase sai do próprio modelo (25 tokens por segundo de fala): a frase pode sair um pouco mais curta ou mais longa que a premissa.
+
+| Tempo por frase (s) | 1 vCPU | 2 vCPU | 4 vCPU | 8 vCPU (extrapolado) |
+|---|---|---|---|---|
+| "{nome}!" (~1,2 s de fala, 30 tokens) | 34,8 | 15,6 | 12,2 | ~10,5 |
+| "Muito bem, {nome}!" (~2 s, 50 tokens) | — | 20,0 | 15,2 | ~13 |
+| "Um presente muito especial de {presenteador}." (~3,2 s, 80 tokens) | 56,6 | 28,9 | 18,2 | ~13 |
+| Pior caso (~4,8 s, 120 tokens) | — | 38,9 | 21,6 | ~13 |
+| **Nome novo da criança (3 frases)** | **~120** | **~55** | **~42** | **~35** |
+| Carregar o modelo na instância (1ª vez) | ~20 (import ~5 + pesos ~14) | ~20 | ~20 | ~20 |
+| Preparar a referência da voz (1ª vez) | 2,5 | 1,3 | 1,2 | ~1 |
+| Pico de memória do modelo | 4,5 GB | 4,7 GB | 4,7 GB | ~4,7 GB |
+
+- **Onde vai o tempo:** a maior parte é a etapa que transforma tokens em áudio (S3Gen), que tem um custo fixo de ~8 a 9 s por frase com 4 vCPUs (ela processa os ~10 s da referência junto com a frase). A etapa autoregressiva (T3) custa ~0,08 s por token com 4 vCPUs. A marca d'água é desprezível.
+- **8 vCPUs não foram medidos** (a VM de teste tem 4 núcleos). O valor sai de um ajuste pela lei de Amdahl a partir de 2 e 4: o ganho de 4 para 8 fica em ~15 a 25%.
+- **Memória:** o modelo ocupa ~4,7 GB. Somados o `/tmp` (que no Cloud Run ocupa RAM: master, stems, MP4) e o Node, **4 GiB não cabem**. O mínimo seguro é **8 GiB**.
+
+**Recomendação: 4 vCPU e 8 GiB** (antes: 2 vCPU e 4 GiB).
+- Nome novo da criança em ~42 s de geração, contra ~55 s com 2 vCPUs.
+- O dobro de vCPUs (8) economiza só ~7 s por nome e dobra o preço por segundo.
+- **Tempo de entrega de um pedido com nome novo** (4 vCPU):
+  - instância já quente e com o modelo carregado: ~42 s de nome + ~25 s de render ≈ **1 min 10 s**;
+  - instância fria: + ~20 s para carregar o modelo + o tempo de subir a imagem (~6,5 GB; **não medido**, conferir no primeiro deploy) ≈ **1,5 a 2,5 min**.
+  - Nome **e** presenteador novos: + ~18 s.
+- **A promessa "qualquer nome, em minutos" se sustenta com os números medidos.** O ponto de atenção é o **pico**: com teto de 3 instâncias e ~1,5 min por pedido com nome novo, a vazão fica em ~2 pedidos com nome novo por minuto. Acima disso, os pedidos esperam na fila. Subir o teto aumenta a vazão e o gasto máximo (**decisão do dono**).
+- **Alavancas de velocidade, se precisar** (todas mudam a voz e exigem novo teste de emenda; **não aplicadas**): referência mais curta na etapa S3Gen, menos passos de difusão (hoje 10), GPU (Cloud Run com GPU não está disponível em São Paulo, a conferir).
+
+**Custo do worker por vídeo (estimativa, com os tempos medidos)**
 
 | Premissa | Valor |
 |---|---|
-| Tempo cobrado por pedido | ~25 s (render medido: ~9–10 s; mais baixar o áudio do nome, subir o MP4 e falar com o banco) |
-| Recursos | 2 vCPU, 4 GiB, cobrança por requisição (CPU só durante a requisição) |
+| Render (nome já no banco) | ~25 s cobrados (render medido: ~9–10 s; mais baixar o áudio do nome, subir o MP4 e falar com o banco) |
+| Nome novo (4 vCPU) | + ~63 s (carregar o modelo ~20 s, contado sempre por segurança; referência ~1 s; 3 frases ~42 s) |
+| Recursos recomendados | **4 vCPU, 8 GiB**, cobrança por requisição (CPU só durante a requisição) |
 | Preço Tier 1 (página oficial, lida em 20/12) | US$ 0,000024 por vCPU-s · US$ 0,0000025 por GiB-s · US$ 0,40 por milhão de requisições |
 | São Paulo | **Tier 2** (página oficial). O preço exato do Tier 2 não foi lido; a estimativa usa **Tier 1 × 1,4** — conferir na calculadora do GCP |
+| Preço por segundo de instância (4 vCPU + 8 GiB, Tier 2 estimado) | 4 × 0,0000336 + 8 × 0,0000035 ≈ **US$ 0,000162/s** |
 | Tamanho do MP4 | ~150 MB (5 min a ~4 Mbit/s; **depende do master**) |
 | Saída de dados do Google para a América do Sul (Premium) | **US$ 0,19 por GiB**, sem franquia (página oficial). O MP4 sobe do Cloud Run para o Supabase: isso é saída |
 
-| Item por vídeo | US$ |
-|---|---|
-| CPU: 25 s × 2 vCPU × ~0,0000336 | ~0,0017 |
-| Memória: 25 s × 4 GiB × ~0,0000035 | ~0,0004 |
-| **Saída do MP4 (0,15 GiB × 0,19)** | **~0,028** |
-| **Total do Cloud Run** | **~US$ 0,03 por vídeo** (cerca de R$ 0,20 com US$ 1 = R$ 6) |
+| Item por vídeo | Nome no banco | Nome novo |
+|---|---|---|
+| Processamento (4 vCPU + 8 GiB) | 25 s → ~0,004 | 88 s → ~0,014 |
+| **Saída do MP4 (0,15 GiB × 0,19)** | **~0,028** | **~0,028** |
+| **Total do Cloud Run** | **~US$ 0,032** (~R$ 0,20) | **~US$ 0,042** (~R$ 0,26) |
 
-- **Cota gratuita do Cloud Run** (por mês, página oficial): 180.000 vCPU-s, 360.000 GiB-s e 2 milhões de requisições. Com ~50 vCPU-s por vídeo, o processamento dos primeiros **~3.600 vídeos do mês fica dentro da cota** (se a cota valer para o Tier 2; conferir). **A saída de dados não tem franquia.**
-- **Cold start:** cada instância nova baixa o master e os stems uma vez. Isso é entrada no Google (gratuita) e saída no Supabase.
+Comparação dos tamanhos de instância (processamento por vídeo com nome novo, sem a saída de dados): 2 vCPU/8 GiB ≈ US$ 0,010 (~100 s); **4 vCPU/8 GiB ≈ US$ 0,014 (~88 s)**; 8 vCPU/16 GiB ≈ US$ 0,026 (~81 s). Com US$ 1 = R$ 6.
+
+- **Armazenamento da imagem** no Artifact Registry (~6,5 GB com os pesos): ~US$ 0,10 por GB/mês (a conferir) → **~US$ 0,65/mês**, fixo.
+- **Cota gratuita do Cloud Run** (por mês, página oficial): 180.000 vCPU-s, 360.000 GiB-s e 2 milhões de requisições. Com 4 vCPUs: ~100 vCPU-s por vídeo com nome do banco e ~350 vCPU-s com nome novo. Os primeiros **~500 a 1.800 vídeos do mês** ficam dentro da cota, conforme a mistura (se a cota valer para o Tier 2; conferir). **A saída de dados não tem franquia.**
+- **Cold start:** cada instância nova baixa o master e os stems uma vez. Isso é entrada no Google (gratuita) e saída no Supabase. Os pesos do modelo vêm **embutidos na imagem** (sem download): o custo é o tempo de subir uma imagem de ~6,5 GB, não medido aqui.
 - **Cloud Scheduler:** 3 jobs grátis por conta de faturamento; a varredura usa 1.
 - **Como baixar o custo dominante:** um master menor reduz o MP4, a saída e o download do cliente. Sugestão: ~4 Mbit/s em 1080p; testar a qualidade no celular.
 - **Saída de dados do Supabase** (o cliente assistindo e baixando o vídeo; o master no cold start): cada visualização consome ~1 MP4 da franquia do plano. **Os números do Supabase (franquia do Free e do Pro, preço do excedente) não puderam ser lidos desta sessão: conferir na página de preços antes do go-live.** Com volume, a franquia do plano Free acaba rápido; o plano é gasto e **decisão do dono**.

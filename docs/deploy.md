@@ -14,7 +14,8 @@
 | **Plano do Supabase** (Free ou Pro) 💳 | Limite por arquivo, franquia de tráfego e pausa por inatividade 🔎. Ver seção 7 | Passo 1 |
 | **Plano da Vercel** 💳 | O plano gratuito (Hobby) é para uso pessoal, não comercial 🔎 | Passo 2 |
 | **Preço, marca/domínio, voz final** | Decisões pendentes do dono | Go-live |
-| **Nomes fora do banco: opção C ou A** (`docs/nomes-novos.md`) | O Cloud Run não tem GPU nem Python: o TTS local não roda lá. Ver passo 3.6 | Pedidos com nome novo |
+| ~~Nomes fora do banco~~ | **Decidido na D-006 (opção A):** o nome novo é gerado no próprio Cloud Run. Ver passo 3.6 | — |
+| **Comportamento quando a geração do nome falha** (`docs/PROPOSTAS.md`, P-001) | Hoje: 3 tentativas e depois "erro" para revisão, sem aviso automático | Go-live (recomendado) |
 
 Ferramentas no Mac: `gcloud` (Google Cloud CLI), `pnpm`, Node 22 e, se for construir a imagem no Mac, Docker.
 
@@ -148,8 +149,10 @@ gcloud artifacts repositories create noel --repository-format=docker --location=
 **Opção 1, no Google Cloud Build** (não precisa de Docker no Mac) 💳:
 
 ```bash
-gcloud builds submit --config infra/cloudbuild.worker.yaml --substitutions _IMAGEM=southamerica-east1-docker.pkg.dev/noel-express-<sufixo>/noel/worker:v1 .
+gcloud builds submit --config infra/cloudbuild.worker.yaml --substitutions _IMAGEM=southamerica-east1-docker.pkg.dev/noel-express-<sufixo>/noel/worker:v1,_REVISAO=HASH .
 ```
+
+O build baixa o torch (CPU) e os pesos do modelo: leva bem mais que antes (estimativa de 15 a 30 min). O arquivo de configuração já pede até 1 h.
 
 **Opção 2, no Mac** (Apple Silicon precisa gerar para `linux/amd64`):
 
@@ -158,14 +161,23 @@ gcloud auth configure-docker southamerica-east1-docker.pkg.dev
 ```
 
 ```bash
-docker build --platform linux/amd64 -f infra/worker.Dockerfile -t southamerica-east1-docker.pkg.dev/noel-express-<sufixo>/noel/worker:v1 .
+docker build --platform linux/amd64 --build-arg CHATTERBOX_REVISAO=HASH -f infra/worker.Dockerfile -t southamerica-east1-docker.pkg.dev/noel-express-<sufixo>/noel/worker:v1 .
 ```
 
 ```bash
 docker push southamerica-east1-docker.pkg.dev/noel-express-<sufixo>/noel/worker:v1
 ```
 
-A imagem leva Node 22, ffmpeg, o código do worker e os JSON dos roteiros. Mídia, `.env`, site e docs ficam de fora (`.dockerignore`).
+A imagem leva Node 22, ffmpeg, o código do worker, os JSON dos roteiros e, pela D-006, **Python + torch (CPU) + Chatterbox 0.1.7 + os pesos do modelo (~3,2 GB)**. Tamanho estimado: **~6,5 GB**. Mídia, `.env`, site e docs ficam de fora (`.dockerignore`).
+
+**Versão dos pesos (importante):** o banco de nomes gerado no Mac e a imagem precisam usar a **mesma revisão** dos pesos no Hugging Face. Caso contrário, o `vozHash` é o mesmo, mas a voz pode mudar.
+1. Na página do modelo `ResembleAI/chatterbox` no Hugging Face, aba *Files and versions* → *History*, copie o identificador (hash) do commit em uso.
+2. No Mac, baixe os pesos nessa revisão e use-os no banco (`TTS_LOCAL_PESOS` no `.env`):
+   ```bash
+   scripts/tts-local/.venv/bin/python -c "from huggingface_hub import snapshot_download as s; s('ResembleAI/chatterbox', revision='HASH', local_dir='modelos/chatterbox')"
+   ```
+3. Construa a imagem com a mesma revisão: `--build-arg CHATTERBOX_REVISAO=HASH` (Docker) ou `--substitutions _REVISAO=HASH` (Cloud Build).
+4. Se um dia trocar a revisão, troque também `TTS_LOCAL_MODELO` (por exemplo, `chatterbox-mtl-0.1.7-r2`): o cache passa a ser de uma voz nova e os nomes são gerados de novo.
 
 ### 3.4 Segredos (Secret Manager)
 Gerar o token do worker (o mesmo vai para a Vercel):
@@ -205,17 +217,18 @@ gcloud run deploy noel-worker \
   --image southamerica-east1-docker.pkg.dev/noel-express-<sufixo>/noel/worker:v1 \
   --region southamerica-east1 \
   --service-account noel-worker@noel-express-<sufixo>.iam.gserviceaccount.com \
-  --concurrency 1 --cpu 2 --memory 4Gi --timeout 900 \
+  --concurrency 1 --cpu 4 --memory 8Gi --timeout 900 \
   --min-instances 0 --max-instances 3 \
   --execution-environment gen2 \
   --allow-unauthenticated \
-  --set-env-vars STORAGE_PROVEDOR=supabase,STORAGE_BUCKET=noel,ROTEIRO_VERSAO=v1,SUPABASE_URL=https://<ref>.supabase.co,TTS_PROVEDOR=<ver 3.6> \
+  --set-env-vars STORAGE_PROVEDOR=supabase,STORAGE_BUCKET=noel,ROTEIRO_VERSAO=v1,SUPABASE_URL=https://<ref>.supabase.co,TTS_LOCAL_REFERENCIA_STORAGE=roteiros/v1/audio/referencia-voz.wav,TTS_LOCAL_THREADS=4 \
   --set-secrets WORKER_TOKEN=worker-token:latest,DATABASE_URL=database-url:latest,SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest
 ```
 
 Por que cada opção:
-- **`--concurrency 1`**: um render por instância (o ffmpeg usa as 2 vCPUs).
-- **`--memory 4Gi`**: o `/tmp` do Cloud Run ocupa RAM; master e stems em cache cabem com folga.
+- **`--concurrency 1`**: um pedido por instância (o modelo de nomes e o ffmpeg usam todas as vCPUs).
+- **`--cpu 4 --memory 8Gi`** (D-006, medido; plano §5.6): o modelo de nomes ocupa ~4,7 GB de RAM, e o `/tmp` do Cloud Run também ocupa RAM (master, stems, MP4). Com 4 GiB a instância morre por falta de memória no primeiro nome novo. Com 4 vCPUs, o nome novo da criança sai em ~42 s; com 2, em ~55 s.
+- **`TTS_LOCAL_THREADS=4`**: igual ao número de vCPUs. Sem isso, o torch pode enxergar os núcleos da máquina física e disputar CPU com ele mesmo.
 - **`--timeout 900`** (15 min): o worker para de pegar jobs aos 12 min; a trava da fila é de 20 min.
 - **`--min-instances 0`**: escala a zero, sem custo parado. **`--max-instances 3`** é o **teto de gasto real**: no máximo 3 renders simultâneos.
 - **Não** usar `--no-cpu-throttling` (CPU sempre ligada): a cobrança passaria a ser por instância ligada.
@@ -233,10 +246,15 @@ curl -s -X POST -H "Authorization: Bearer $WORKER_TOKEN" https://<url-do-servico
 
 A resposta da varredura mostra `processados`, `prontos`, `erros` e `motivoParada`.
 
-### 3.6 Voz dos nomes no Cloud Run (depende da decisão pendente)
-- Nomes **do banco** (pré-aquecidos no Mac e enviados no passo 1.6) funcionam no Cloud Run sem TTS nenhum.
-- Nome **fora do banco**: o TTS local (Chatterbox) precisa de Python, modelo e de preferência GPU, que a imagem não tem. Com a **opção C** (`docs/nomes-novos.md`), esses pedidos ficam "aguardando voz" e o Mac do dono gera a voz; com a **opção A**, o formulário só aceita nomes do banco. **Decisão do dono, ainda pendente.**
-- Enquanto isso, o worker **se recusa a subir** com `TTS_PROVEDOR=falso` em produção, para nunca entregar um vídeo com voz de teste. Para um ensaio sem clientes: `WORKER_PERMITIR_TTS_FALSO=1`.
+### 3.6 Voz dos nomes no Cloud Run (D-006)
+- **Nome do banco** (pré-aquecido no Mac e enviado no passo 1.6): sai direto do cache, sem rodar o modelo.
+- **Nome novo:** gerado ali mesmo, com o Chatterbox embutido na imagem, a **mesma referência** do banco (`TTS_LOCAL_REFERENCIA_STORAGE`, baixada do bucket) e o **mesmo `vozHash`**. Depois de gerado, o áudio vai para o bucket e para a tabela `tts_cache` (`origem = sob_demanda`) e serve para sempre.
+- O modelo carrega no **primeiro nome novo** de cada instância (~20 s) e fica carregado enquanto ela estiver viva. Dois pedidos simultâneos com o mesmo nome novo geram o áudio uma vez só (trava no Postgres, por isso o worker usa a porta **5432** do pooler).
+- **Conferir no primeiro deploy** (o log mostra `render:pronto` com os slots `cache: false`):
+  - tempo do primeiro pedido com nome novo numa instância fria;
+  - memória máxima da instância (*Metrics* do serviço), que deve ficar abaixo de 8 GiB.
+- Se a geração falhar: o pedido tenta 3 vezes e vai para "erro". O que fazer depois é a proposta P-001 em `docs/PROPOSTAS.md`, **para decisão do dono**.
+- A trava contra voz de teste continua: o worker se recusa a subir com `TTS_PROVEDOR=falso` em produção (`WORKER_PERMITIR_TTS_FALSO=1` só em ensaio). A imagem já vem com `TTS_PROVEDOR=local`.
 
 ---
 
@@ -288,4 +306,7 @@ A documentação on-line do Supabase, da Vercel e do Cloud Run não pôde ser li
 | Região da Vercel | `gru1` = São Paulo | A conferir |
 | `after()` na Vercel | Roda até o `maxDuration` da rota (conferido na documentação do Next 16.5 que vem com o pacote) | **Conferido** |
 | Cloud Run em São Paulo | Tier 2 (preço exato não lido; estimativa = Tier 1 × 1,4) | A conferir na calculadora |
+| Tempos do modelo de nomes | Medidos com **pesos aleatórios** e a mesma arquitetura (plano §5.6): o custo de cálculo é o mesmo, mas o tamanho real de cada frase sai do modelo | A conferir no primeiro nome novo em produção (log `render:pronto`); `scripts/tts-local/benchmark_cpu.py --pesos reais` mede com os pesos reais |
+| Subida de uma imagem de ~6,5 GB no Cloud Run | Alguns segundos a dezenas de segundos no cold start | **Não medido**; conferir no primeiro deploy |
+| 8 vCPUs | ~15 a 25% mais rápido que 4 (extrapolado; a máquina de teste tem 4 núcleos) | A conferir, se o dono quiser |
 | Cliente desconecta no meio do render | O gatilho espera até 55 s; se a Vercel cortar antes, o Cloud Run pode reduzir a CPU da instância até a próxima requisição | A conferir; a varredura cobre, e a trava de 20 min devolve o job à fila |

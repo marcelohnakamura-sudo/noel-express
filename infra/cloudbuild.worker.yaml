@@ -1,8 +1,13 @@
 # Build da imagem do worker no Google Cloud Build (alternativa a construir no Mac).
 # Executado PELO DONO, com o projeto e o faturamento já configurados (docs/deploy.md, passo 3.3):
 #   gcloud builds submit --config infra/cloudbuild.worker.yaml \
-#     --substitutions _IMAGEM=southamerica-east1-docker.pkg.dev/PROJETO/noel/worker:TAG .
+#     --substitutions _IMAGEM=southamerica-east1-docker.pkg.dev/PROJETO/noel/worker:TAG,_REVISAO=HASH .
+# _REVISAO: revisão dos pesos do Chatterbox no Hugging Face, a MESMA do banco de nomes (D-006).
 steps:
   - name: gcr.io/cloud-builders/docker
-    args: ["build", "-f", "infra/worker.Dockerfile", "-t", "${_IMAGEM}", "."]
+    args: ["build", "-f", "infra/worker.Dockerfile", "--build-arg", "CHATTERBOX_REVISAO=${_REVISAO}", "-t", "${_IMAGEM}", "."]
 images: ["${_IMAGEM}"]
+substitutions:
+  _REVISAO: main
+# A imagem leva torch (CPU) e ~3,2 GB de pesos: o build passa dos 10 min padrão.
+timeout: 3600s
