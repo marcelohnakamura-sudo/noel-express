@@ -155,7 +155,7 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 ### Leituras da sessão (o dono pode trocar)
 A proposta deixava alguns pontos com sugestão. Ao adotá-la, a sessão registrou assim:
 - **Prazo de 2 h:** o valor sugerido. Fica numa variável (`RESGATE_PRAZO_MIN=120`).
-- **Vídeo genérico automático depois do prazo**, como diz o passo 4 da escada. Com `RESGATE_PRAZO_MIN=0`, ele nunca sai sozinho e passa a ser só manual.
+- **Vídeo genérico automático depois do prazo**, como diz o passo 4 da escada. Com `RESGATE_PRAZO_MIN=0`, ele nunca sai sozinho e passa a ser só manual. **Confirmado pelo dono em 20/12: automático depois de 2 h.**
 - **O vídeo genérico não usa nenhum nome**, nem o da criança nem o de quem presenteia: só frases genéricas do roteiro, que estão no banco de áudios. Assim o último recurso não depende do modelo que falhou.
 - **Texto do aviso ao cliente:** o rascunho da P-001 fica como provisório. A versão final depende da marca e da voz (pendentes).
 - **Reembolso:** integral, feito pelo dono no painel do Mercado Pago até existir o painel do Noel Express (E7). Reembolso pela API fica para quando o dono pedir.
