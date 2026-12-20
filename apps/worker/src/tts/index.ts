@@ -10,11 +10,19 @@ import { semAcento } from "@noel/core";
 import { ffmpeg } from "../ffmpeg";
 import type { Storage } from "../storage";
 
+export interface ItemLote {
+  texto: string;
+  destino: string;
+}
+
 export interface ProvedorTTS {
   /** Identifica provedor + voz + modelo + parâmetros. Mudou qualquer um → cache novo. */
   readonly vozHash: string;
   /** Sintetiza o texto em um arquivo de áudio local (qualquer formato que o ffmpeg leia). */
   sintetizar(texto: string, destino: string): Promise<void>;
+  /** Opcional: muitas frases de uma vez (o TTS local carrega o modelo uma vez só). */
+  sintetizarLote?(itens: ItemLote[], aoConcluir?: (i: number, ok: boolean) => void): Promise<{ ok: boolean; erro?: string }[]>;
+  descricao?(): string;
 }
 
 /** Tom com "sílabas" (tremolo), ~65 ms por caractere, com 120 ms de silêncio nas pontas. */
@@ -31,10 +39,25 @@ export class TTSFalso implements ProvedorTTS {
   }
 }
 
-export function criarTTS(env = process.env): ProvedorTTS {
-  const provedor = env.TTS_PROVEDOR ?? "falso";
-  if (provedor === "falso") return new TTSFalso();
-  throw new Error(`TTS_PROVEDOR "${provedor}" ainda não implementado (E2, após a escolha da voz)`);
+export const PROVEDORES_TTS = ["falso", "local", "elevenlabs", "azure", "openai"] as const;
+export type NomeProvedorTTS = (typeof PROVEDORES_TTS)[number];
+
+/** TTS_PROVEDOR escolhe a voz de produção (a vencedora do teste cego). */
+export async function criarTTS(env = process.env, provedor = env.TTS_PROVEDOR ?? "falso"): Promise<ProvedorTTS> {
+  switch (provedor) {
+    case "falso":
+      return new TTSFalso();
+    case "local":
+      return new (await import("./provedores/local")).TTSLocal(env);
+    case "elevenlabs":
+      return new (await import("./provedores/elevenlabs")).TTSElevenLabs(env);
+    case "azure":
+      return new (await import("./provedores/azure")).TTSAzure(env);
+    case "openai":
+      return new (await import("./provedores/openai")).TTSOpenAI(env);
+    default:
+      throw new Error(`TTS_PROVEDOR desconhecido: ${provedor} (opções: ${PROVEDORES_TTS.join(", ")})`);
+  }
 }
 
 export interface ChaveCache {

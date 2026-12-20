@@ -37,7 +37,7 @@ if (values.presenteador) {
 const storage = criarStorage();
 const roteiro = await carregarRoteiro(values.roteiro!);
 const destino = `pedidos/cli-${Date.now()}/video.mp4`;
-const r = await renderizarPedido({ nome: nome.nome.exibicao, presenteador, destino }, roteiro, { storage, tts: criarTTS() });
+const r = await renderizarPedido({ nome: nome.nome.exibicao, presenteador, destino }, roteiro, { storage, tts: await criarTTS() });
 
 console.log(JSON.stringify(r, null, 2));
 if (storage instanceof StorageDisco) console.log(`arquivo: ${join(storage.raiz, r.caminho)}`);

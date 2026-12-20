@@ -18,7 +18,7 @@ const workerId = `${hostname()}-${process.pid}`;
 
 const sql = criarConexao(undefined, { max: CONCORRENCIA + 2 });
 const storage = criarStorage();
-const tts = criarTTS();
+const tts = await criarTTS();
 const roteiros = new Map<string, Promise<Roteiro>>();
 let ativo = true;
 const dormindo = new Set<() => void>();

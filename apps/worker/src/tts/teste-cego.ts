@@ -87,3 +87,29 @@ section{background:#fff;border-radius:12px;padding:.75rem 1rem;margin:.75rem 0}h
 ${linhas}
 </body></html>`;
 }
+
+/**
+ * Emenda mista (D-003): narração de uma voz + nome gerado por OUTRA voz.
+ * Para cada voz de API: narração dela + nome da voz local (cenário "banco local, voz mestre da API").
+ * Para a voz local: narração local + nome da primeira voz de API (cenário inverso).
+ * Toda letra recebe uma "variação 2", para a ausência não denunciar qual letra é a local.
+ */
+export function planejarMisturas(
+  sorteio: { letra: string; id: string }[],
+  idLocal = "local",
+): { letraNarracao: string; letraNome: string }[] {
+  const local = sorteio.find((s) => s.id === idLocal);
+  // No ensaio sem custo, o "falso" faz o papel de voz de API.
+  const apis = sorteio.filter((s) => s.id !== idLocal);
+  if (!local || apis.length === 0) return [];
+  return sorteio.map((s) => ({ letraNarracao: s.letra, letraNome: s.id === idLocal ? apis[0]!.letra : local.letra }));
+}
+
+export function amostrasMistas(f: FrasesTeste): Amostra[] {
+  return f.emenda.nomes.map((nome, i) => ({
+    id: `95-emenda-v2-${slug(nome)}-${i}`,
+    titulo: `Emenda, variação 2: ${nome}`,
+    tipo: "emenda" as const,
+    pedacos: ["emenda-antes", `emenda-${slug(nome)}`],
+  }));
+}

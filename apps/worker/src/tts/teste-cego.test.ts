@@ -32,3 +32,16 @@ test("SSML escapa nomes com apóstrofo e símbolos", () => {
   assert.equal(escaparXml("D'Ávila & <x>"), "D&apos;Ávila &amp; &lt;x&gt;");
   assert.match(montarSsml("Oi, D'Ávila!", "pt-BR-AntonioNeural", "-8%", "-8%"), /Oi, D&apos;Ávila!<\/prosody>/);
 });
+
+test("emenda mista cruza voz local e vozes de API, sem denunciar a local", async () => {
+  const { planejarMisturas, amostrasMistas } = await import("./teste-cego");
+  const sorteio = [{ letra: "A", id: "azure" }, { letra: "B", id: "local" }, { letra: "C", id: "elevenlabs" }];
+  assert.deepEqual(planejarMisturas(sorteio), [
+    { letraNarracao: "A", letraNome: "B" },
+    { letraNarracao: "B", letraNome: "A" },
+    { letraNarracao: "C", letraNome: "B" },
+  ]);
+  assert.deepEqual(planejarMisturas([{ letra: "A", id: "azure" }, { letra: "B", id: "openai" }]), [], "sem local, sem mistura");
+  assert.deepEqual(planejarMisturas([{ letra: "A", id: "local" }]), [], "só local, sem mistura");
+  assert.equal(amostrasMistas(frases).length, frases.emenda.nomes.length);
+});

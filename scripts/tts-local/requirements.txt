@@ -1,0 +1,4 @@
+# TTS local (D-003). Instalar num ambiente virtual: ver README.md desta pasta.
+kokoro>=0.9
+soundfile>=0.12
+numpy
