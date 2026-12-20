@@ -8,6 +8,8 @@ Conceito: uma caça aos presentes escondidos nas cenas de Natal, com o nome da c
 - Arquitetura, etapas e decisões em aberto: `docs/plano-de-trabalho.md`
 - Decisões do dono: `docs/DECISOES.md`
 - Pagamento (Mercado Pago): `docs/pagamento-mercado-pago.md`
+- Implantação (Supabase + Vercel + Cloud Run, executada pelo dono): `docs/deploy.md`
+- Como colaborar: `docs/COLABORACAO.md`
 - Teste cego de voz: `docs/teste-cego-voz/`
 - Regras de trabalho: `CLAUDE.md`
 
@@ -63,6 +65,10 @@ Abra `http://localhost:3000/pedido`, faça um pedido e use "Simular pagamento" n
 pnpm typecheck && pnpm test
 ```
 
-Pix, TTS, e-mail e storage rodam em modo simulado (`falso`/`disco`) até o dono decidir os provedores.
+Depois que o vídeo fica pronto, `http://localhost:3000/meus-videos` pede o e-mail da compra e um código: no desenvolvimento (`AUTH_PROVEDOR=falso`) o código aparece no terminal do `dev:web`.
+
+O worker tem dois modos: `pnpm dev:worker` (laço contínuo, acorda pelo banco) e `pnpm --filter @noel/worker servidor` (modo HTTP do Cloud Run: `POST /processar` e `POST /varrer` com `WORKER_TOKEN`).
+
+Pix, TTS, e-mail, login e storage rodam em modo simulado (`falso`/`disco`) no desenvolvimento. Em produção (D-005): Supabase (login, banco, storage), Vercel (site) e Cloud Run (worker), conforme `docs/deploy.md`.
 
 Projeto privado. Nada é publicado ou divulgado sem aprovação do dono.

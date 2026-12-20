@@ -193,6 +193,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - **Pronto quando:** um pedido em `erro` pode ser corrigido e reentregue pelo celular do operador, sem acessar o servidor.
 
 ### E8 — Go-live *(23/12; só com aprovação expressa do dono)*
+- **Código pronto e testado localmente (20/12):** worker em modo HTTP (`/processar`, `/varrer`), storage Supabase com cache do master, imagem Docker, login por código, "meus vídeos" com link assinado, gatilho do site para o worker. Falta só executar a implantação.
 - Executado **pelo dono**, seguindo `docs/deploy.md`: projeto Supabase (migrações, bucket, Auth com SMTP próprio), Vercel (variáveis, domínio), Cloud Run (imagem, serviço, segredos, Scheduler, alerta de orçamento); domínio; DNS de e-mail (SPF/DKIM/DMARC); Mercado Pago em produção; páginas legais.
 - **Pré-requisito do dono:** faturamento do Google Cloud saudável (D-005).
 - **Pronto quando:** uma compra real de baixo valor, feita pelo celular, vai do pagamento ao vídeo no e-mail em menos de 5 minutos; backup do banco configurado; o dono aprovou por escrito.

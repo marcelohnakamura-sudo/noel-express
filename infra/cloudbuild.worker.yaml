@@ -1,0 +1,8 @@
+# Build da imagem do worker no Google Cloud Build (alternativa a construir no Mac).
+# Executado PELO DONO, com o projeto e o faturamento já configurados (docs/deploy.md, passo 3.3):
+#   gcloud builds submit --config infra/cloudbuild.worker.yaml \
+#     --substitutions _IMAGEM=southamerica-east1-docker.pkg.dev/PROJETO/noel/worker:TAG .
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "infra/worker.Dockerfile", "-t", "${_IMAGEM}", "."]
+images: ["${_IMAGEM}"]

@@ -90,7 +90,7 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 - **RLS ligado em todas as tabelas.** O Supabase expõe o schema `public` pela API; sem RLS, os dados ficariam abertos.
 - **Região:** São Paulo (sa-east-1), se disponível na criação do projeto.
 - **A validar na implementação** (a documentação do Supabase não pôde ser lida desta sessão; divergências ficam registradas em `docs/deploy.md`):
-  - o código de 6 dígitos sai do modelo de e-mail com `{{ .Token }}` no lugar do link;
+  - ~~o código de 6 dígitos sai do modelo de e-mail com `{{ .Token }}` no lugar do link~~ **conferido** no código do `@supabase/auth-js` 2.120.1 (20/12). **Divergência registrada:** por padrão o Supabase manda *link*, não código; o código depende de editar os modelos "Magic Link" e "Confirm signup" (`docs/deploy.md`, passo 1.4). Tamanho do código (6) e validade: conferir no painel;
   - o e-mail padrão do Supabase é só para teste: produção exige **SMTP próprio**, o que torna obrigatória a escolha do provedor de e-mail (plano §5.7);
   - validade e limite de envios do código.
 

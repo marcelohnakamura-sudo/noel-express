@@ -17,7 +17,8 @@
     "narracao:montar": "tsx src/cli/narracao-montar.ts",
     "teste-emenda": "tsx src/cli/teste-emenda.ts",
     "cache:pre-aquecer": "tsx src/cli/cache-pre-aquecer.ts",
-    "nomes:ibge": "tsx src/cli/nomes-ibge.ts"
+    "nomes:ibge": "tsx src/cli/nomes-ibge.ts",
+    "storage:enviar": "tsx src/cli/storage-enviar.ts"
   },
   "dependencies": {
     "@noel/core": "workspace:*",

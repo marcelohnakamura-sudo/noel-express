@@ -22,6 +22,10 @@ import { criarTTS } from "./tts";
 
 const TOKEN = process.env.WORKER_TOKEN ?? "";
 if (TOKEN.length < 32) throw new Error("WORKER_TOKEN ausente ou curto demais (mínimo 32 caracteres; gere com: openssl rand -hex 32)");
+// Voz falsa (tom) não pode chegar a cliente: na imagem de produção, exige liberação explícita
+// (só para ensaio). Nomes fora do banco no Cloud Run dependem da decisão pendente (docs/nomes-novos.md).
+if (process.env.NODE_ENV === "production" && (process.env.TTS_PROVEDOR ?? "falso") === "falso" && process.env.WORKER_PERMITIR_TTS_FALSO !== "1")
+  throw new Error("TTS_PROVEDOR=falso em produção: defina o provedor real ou WORKER_PERMITIR_TTS_FALSO=1 (só ensaio)");
 const PORTA = Number(process.env.PORT ?? 8080);
 // Prazo de uma requisição: abaixo do tempo-limite do Cloud Run (15 min) com folga.
 const PRAZO_MS = Number(process.env.WORKER_PRAZO_MS ?? 12 * 60_000);
