@@ -4,6 +4,8 @@
 
 ## P-001 — O que fazer quando a geração do nome falha no servidor (D-006)
 
+> **Decidida em 20/12/2026: o dono adotou a escada proposta → D-007 em `docs/DECISOES.md`.** O texto abaixo é mantido como histórico; o que mudou no sistema está em "Como ficou (D-007)", no fim desta seção.
+
 **Contexto.** Pela D-006, um nome fora do banco é gerado no próprio worker (Chatterbox em CPU, no Cloud Run). A promessa é "qualquer nome, em minutos". Esta proposta trata do caso raro em que a geração **falha** para um nome.
 
 Falhas possíveis:
@@ -53,3 +55,20 @@ Dois pontos precisam da atenção do dono:
 - se o fallback genérico é **automático** depois do prazo ou sempre **manual**;
 - o que fazer com o **nome longo demais**;
 - o texto do aviso ao cliente.
+
+### Como ficou (D-007)
+
+| Situação | O que acontece agora |
+|---|---|
+| Falha ao gerar (erro, processo caiu, tempo-limite) | 3 tentativas (30 s, 2 min). Na 3ª, o pedido fica em "erro", com a hora registrada, e entra um **aviso ao dono** na fila de avisos |
+| Nome longo demais para o slot | **Vai direto para "erro"**, sem as tentativas (o áudio já está no cache, então tentar de novo daria o mesmo resultado), com aviso ao dono |
+| Pedido em "erro" há mais de 2 h (`RESGATE_PRAZO_MIN`) | A varredura do worker (a cada 2 min) coloca na fila o **vídeo genérico**: só frases genéricas do roteiro, sem nenhum nome. Entregue, gera **aviso ao cliente** |
+| Cliente com vídeo genérico | Em "meus vídeos", vê o aviso e escolhe **"Quero a versão com o nome"** (reenvio) ou **"Prefiro o reembolso"**. A escolha gera aviso ao dono |
+| Resgate (antes ou depois do genérico) | `pedidos:resgatar` renderiza de novo com o nome. Se o cliente já tinha o genérico, entra um aviso "vídeo com o nome pronto" |
+
+**Linha de comando (até existir o painel E7)**, com `DATABASE_URL` apontando para o banco:
+- `pnpm --filter @noel/worker pedidos:erro`: pedidos em "erro" e com vídeo genérico, tempo desde o pagamento, prazo de resgate, escolha do cliente e avisos pendentes;
+- `pnpm --filter @noel/worker pedidos:resgatar <id>`: renderizar de novo com o nome (depois de corrigir a causa ou de enviar o áudio gerado no Mac);
+- `pnpm --filter @noel/worker pedidos:generico <id>`: entregar o vídeo genérico agora, sem esperar o prazo.
+
+**Ainda depende de outras decisões:** o envio dos avisos por e-mail (provedor, plano §5.7), o texto final do aviso (marca e voz) e o reembolso pela API do Mercado Pago (hoje feito no painel do Mercado Pago).

@@ -136,7 +136,34 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 - **Concorrência:** dois pedidos simultâneos com o mesmo nome novo geram o áudio **uma vez só**, por uma trava no Postgres (*advisory lock*) por frase. Quem chega depois espera e usa o que ficou no cache. Uma nova tentativa da fila também encontra o nome já gerado.
 - **Pesos do modelo:** **embutidos na imagem** do worker (~3,2 GB; imagem ~6,5 GB). Nada é baixado do Hugging Face com cliente esperando, e a versão do modelo fica congelada (a mesma do banco de nomes). Carregar na instância leva ~40 s (medido com os pesos reais), uma vez por instância. Revisão fixada: `5bb1f6ee` (a mesma deve gerar o banco de nomes). Baixar no cold start foi descartado: tempo parecido, mais uma dependência externa e, vindo do Supabase, ~3 GB de saída paga a cada instância nova.
 - **Dimensionamento medido** (plano §5.6, com os pesos reais): **4 vCPU e 12 GiB**. Nome novo da criança (3 frases) em ~41 s de geração; entrega do pedido em ~1 a 3 min. **A promessa "em minutos" se sustenta.** Ponto de atenção: vazão de ~2 pedidos com nome novo por minuto com o teto de 3 instâncias.
-- **Falha de geração:** a política de emergência **não foi decidida**. Hoje o pedido volta à fila e, depois de 3 tentativas, fica em "erro" para revisão. A proposta está em `docs/PROPOSTAS.md`, para decisão do dono.
+- **Falha de geração:** a política de emergência **não foi decidida**. Hoje o pedido volta à fila e, depois de 3 tentativas, fica em "erro" para revisão. A proposta está em `docs/PROPOSTAS.md`, para decisão do dono. *(Decidida depois, na D-007.)*
+
+---
+
+## D-007 — Falha na geração do nome: escada de emergência (P-001)
+- **Data:** 20/12/2026. O dono **adotou a escada proposta** em `docs/PROPOSTAS.md` (P-001). Fecha o ponto de falha deixado em aberto pela D-006.
+
+### A decisão
+1. **Novas tentativas automáticas:** 3 tentativas em ~3 min (30 s, depois 2 min), como já era.
+2. **Aviso imediato ao dono** quando um pedido entra em "erro", com o pedido e o motivo (sem nome de criança nem e-mail no log).
+3. **Prazo de resgate manual: 2 horas** a partir da entrada em "erro". Nesse prazo, o dono ou a equipe pode renderizar de novo depois de corrigir a causa, ou gerar o nome no Mac (mesmo modelo, mesma voz), enviar ao bucket e renderizar de novo.
+4. **Último recurso, passado o prazo: vídeo com a saudação genérica** (opção E, sem o nome), **sempre com aviso ao cliente** e com a escolha dele:
+   - **reenvio gratuito** com o nome assim que ficar pronto; ou
+   - **reembolso integral** pelo Mercado Pago.
+5. **Nome longo demais para o slot passa a ser tratado como falha** (passos 2 a 4). Acaba a entrega silenciosa sem o nome.
+
+### Leituras da sessão (o dono pode trocar)
+A proposta deixava alguns pontos com sugestão. Ao adotá-la, a sessão registrou assim:
+- **Prazo de 2 h:** o valor sugerido. Fica numa variável (`RESGATE_PRAZO_MIN=120`).
+- **Vídeo genérico automático depois do prazo**, como diz o passo 4 da escada. Com `RESGATE_PRAZO_MIN=0`, ele nunca sai sozinho e passa a ser só manual.
+- **O vídeo genérico não usa nenhum nome**, nem o da criança nem o de quem presenteia: só frases genéricas do roteiro, que estão no banco de áudios. Assim o último recurso não depende do modelo que falhou.
+- **Texto do aviso ao cliente:** o rascunho da P-001 fica como provisório. A versão final depende da marca e da voz (pendentes).
+- **Reembolso:** integral, feito pelo dono no painel do Mercado Pago até existir o painel do Noel Express (E7). Reembolso pela API fica para quando o dono pedir.
+
+### Como entra no desenho
+- Os avisos (ao dono e ao cliente) vão para uma **fila de avisos no banco** e saem no log do worker. O envio por e-mail liga nessa fila quando o provedor de e-mail for decidido (plano §5.7).
+- Enquanto o painel (E7) não existe, o dono acompanha e age pela linha de comando do worker (`pedidos:erro`, `pedidos:resgatar`, `pedidos:generico`), descrita em `docs/PROPOSTAS.md`.
+- Em "meus vídeos", o pedido entregue com a saudação genérica mostra o aviso e os dois botões (reenvio ou reembolso). A escolha fica registrada e gera aviso ao dono.
 
 ---
 
@@ -146,7 +173,8 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 |---|---|---|---|
 | **Voz do Papai Noel no Magnific** (escolha final; aprovada no teste cego) | **21/12, manhã** | `docs/narracao-magnific.md` (critérios e parâmetros) | Narração mestre (E3) e a referência da clonagem local |
 | ~~Nomes novos fora do banco~~ | — | **Decidido na D-006 (opção A)** | — |
-| **Comportamento quando a geração do nome falha no servidor** (D-006) | Antes do go-live | `docs/PROPOSTAS.md` | O que o cliente recebe se o modelo falhar para um nome |
+| ~~Comportamento quando a geração do nome falha no servidor~~ | — | **Decidido na D-007 (escada da P-001)** | — |
+| Texto final do aviso de vídeo genérico (D-007) | Junto com marca e voz | `docs/PROPOSTAS.md`, P-001 | E-mail e tela do vídeo genérico |
 | Clonagem local aprovada no teste cego de emenda? | Depois da narração pronta | `docs/teste-cego-voz/README.md` | Banco de nomes e nomes novos |
 | Termos de uso: usar a narração gerada no Magnific/ElevenLabs como referência de clonagem local | Antes de gerar o banco | `docs/narracao-magnific.md`, seção "Termos e direitos" | Banco de nomes (risco jurídico) |
 | **Preço de lançamento** | 22/12 | Plano §5.3 | Valor da cobrança Pix e texto da landing |
