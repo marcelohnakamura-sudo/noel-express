@@ -98,7 +98,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 4. Render automático (fila + worker) e e-mail com link.
 5. "Meus vídeos": acesso pelo link mágico do e-mail, que lista todos os vídeos daquele e-mail, com assistir e baixar. O login por código de 6 dígitos entra se der tempo; senão, logo depois do Natal.
 6. Painel interno mínimo: lista de pedidos com status, botão "renderizar de novo", campo de pronúncia.
-7. Cache de TTS pré-aquecido com os nomes mais comuns (~1.000) e ouvidos por amostragem.
+7. Cache de TTS: sob demanda pela API no MVP (cada nome novo entra no cache no primeiro pedido). O banco inicial local dos nomes mais comuns é a E2b, depois do MVP (D-003).
 8. Termos de uso, política de privacidade (LGPD, dado de criança) e política de reembolso publicadas.
 
 **Fica para depois do Natal:** login por código (se não couber), prévia do nome antes de pagar, nome na tela, versão vertical, cache de ~5.000 nomes revisado, analytics de funil, cupons, testes A/B de preço, observabilidade completa, testes de carga, e tudo o que o brief já põe fora da v1 (fotos, irmãos, ligação, edições, idiomas).
@@ -112,7 +112,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 | **Dom 20/12** | E0 esqueleto ✔ · E1 pipeline local com assets provisórios · **E5 adiantada** (adaptador Mercado Pago simulado, webhook idempotente, fila, tela de pagamento) · teste cego de voz preparado | ✔ Opção A e Mercado Pago decididos · **abrir a conta no Mercado Pago** e criar a aplicação (credenciais de teste e de produção) · decidir formato 16:9 ou 9:16 · liberar as chaves de TTS para o teste cego (com aprovação de custo) |
 | **Seg 21/12** | Gerar as amostras do teste cego (com as chaves) · E2 TTS real + cache · E4 web (landing + formulário) · ligar credenciais de **teste** do Mercado Pago | **Escolher a voz** no teste cego (manhã) · narração final escrita e aprovada · gerar cenas Seedance/Veo · escolher stock e trilha com licença |
 | **Ter 22/12** | E6 entrega (página do vídeo, e-mail, meus vídeos) · E7 painel · E3 montar o master v1 com os assets que chegarem | Decidir preço, marca/domínio, hospedagem e e-mail · conta Mercado Pago aprovada para produção |
-| **Qua 23/12** | E8 go-live (**só com aprovação expressa**) · pré-aquecer cache · webhook de produção apontado para a URL pública | Teste de compra real de baixo valor · aprovar o go-live · vendas ligadas até meio-dia |
+| **Qua 23/12** | E8 go-live (**só com aprovação expressa**) · webhook de produção apontado para a URL pública | Teste de compra real de baixo valor · aprovar o go-live · vendas ligadas até meio-dia |
 | **Qui 24/12 – Sex 25/12** | E9 operação: monitorar fila e erros, reprocessar, suporte | Divulgação (decisão do dono) |
 
 **Pontos de controle** (a sessão reporta o estado ao dono; o que fazer diante de um atraso continua sendo decisão dele):
@@ -139,9 +139,19 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - **Pronto quando:** o CLI gera um MP4 válido (H.264 + AAC, `faststart`) em menos de 30 s para um vídeo de 5 min; clipe longo cai no fallback; testes da normalização passam (nomes compostos, acentos, bloqueios).
 
 ### E2 — TTS real + cache *(21/12; depende da decisão de voz)*
-- A escolha sai do teste cego preparado em `docs/teste-cego-voz/`.
+- A escolha sai do teste cego preparado em `docs/teste-cego-voz/`, que inclui um candidato de **TTS local** e o teste de **emenda mista** (D-003).
+- **Para o MVP:** só o TTS sob demanda pela API vencedora (ElevenLabs é a candidata principal). Cache miss → API → grava no cache → segue; cache hit → banco.
+- **Regra de uma voz por vídeo:** o manifesto do roteiro declara a `vozMestre` (a voz da narração mestre) e as `vozesCompativeis` (vazio por padrão). O worker recusa renderizar com um TTS que não seja a voz mestre ou uma voz declarada compatível, e só busca no cache áudios dessas vozes. Assim, voz local e voz da API nunca se misturam por acidente: a mistura só existe se for aprovada no teste de emenda mista.
 - Adaptador do provedor escolhido; cache em storage + tabela; correção de pronúncia.
 - **Pronto quando:** 20 nomes de teste (comuns, compostos, raros, com acento) renderizados e **ouvidos e aprovados pelo dono**; segundo pedido com o mesmo nome não chama o provedor; a emenda não é perceptível no teste de escuta.
+
+### E2b — Banco inicial de nomes, local *(PÓS-MVP; não bloqueia nenhuma etapa; D-003)*
+- **Quem roda:** o dono, no Mac, via Claude Code. Custo zero por nome (modelo local).
+- **Entrada:** `assets/nomes/nomes-comuns.txt` (um nome por linha), montada a partir da fonte sugerida em `assets/nomes/README.md` (`pnpm --filter @noel/worker nomes:ibge` baixa o ranking público do IBGE no Mac).
+- **Execução:** `pnpm --filter @noel/worker cache:pre-aquecer --lista assets/nomes/nomes-comuns.txt --provedor local`. Valida e normaliza cada nome com `@noel/core`, gera as frases de todos os slots de nome do roteiro, grava no storage e na tabela `tts_cache` (`origem = pre_aquecido`). Pode ser interrompido e retomado: pula o que já está no cache.
+- **Saída:** relatório com nomes lidos, recusados (e por quê), repetidos, já em cache, gerados e falhas, caracteres e custo (zero no local).
+- **Condição para valer em produção:** a voz local precisa ser a voz mestre **ou** ter sido aprovada no teste de emenda mista. Se nenhuma das duas acontecer, o mesmo script gera o banco **pela API** (`--provedor` da voz mestre, com `--confirmo-custo`), e o relatório informa os caracteres para estimar o custo antes.
+- **Pronto quando:** o relatório mostra os nomes no cache; um pedido com um nome da lista sai sem chamar a API (verificável no log do worker: `cache: true`); 20 nomes ouvidos por amostragem sem emenda perceptível.
 
 ### E3 — Assets do roteiro v1 *(21–22/12; trabalho criativo em paralelo)*
 - Texto final da narração com slots marcados; geração da narração mestre no TTS escolhido; clipes Seedance/Veo/stock; trilha; master montado.
@@ -174,7 +184,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 ### Depois do Natal (jan–out/2027), em ordem sugerida
 1. Retrospectiva com números reais (conversão, tempo de entrega, reclamações de pronúncia).
 2. Login por código, prévia do nome antes de pagar, nome na tela (cartela final).
-3. Cache de ~5.000 nomes revisados; ferramenta de revisão em lote.
+3. Cache de ~5.000 nomes revisados (continuação da E2b, mesma ferramenta e mesma regra de voz: lote local se a voz local for a mestre ou tiver sido aprovada como compatível; senão, lote pela API); ferramenta de revisão em lote no painel.
 4. Observabilidade (erros, tempo de fila), testes de carga simulando 24/12, testes de ponta a ponta.
 5. Versão vertical para compartilhar, analytics de funil, cupons, testes de preço.
 6. Novos roteiros e itens hoje fora da v1 (irmãos, fotos, idiomas), conforme o dono priorizar.

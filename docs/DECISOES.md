@@ -26,13 +26,26 @@ Decisões do dono do projeto, em ordem cronológica. Cada entrada diz o que foi 
 
 Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. Resumo: até aqui, **nenhum fato novo** que justifique trocar o caminho.
 
+## D-003 — Banco de áudios de nomes: inicial local (pós-MVP) + API sob demanda
+
+- **Data:** 20/12/2026
+- **Ordem:** primeiro o MVP funcionando de ponta a ponta. O banco inicial de nomes vem **depois do MVP** e **não bloqueia nenhuma etapa atual**.
+- **Banco inicial (pré-aquecimento):** com a solução de pé, o dono roda o Claude Code **no Mac dele** para gerar em lote os áudios dos nomes brasileiros mais comuns (meninos e meninas) com um **modelo de TTS local** (custo zero por nome), populando o cache (`tts_cache`, origem `pre_aquecido`).
+- **Nomes novos (fora do banco):** gerados **sob demanda pela API**. ElevenLabs é o candidato principal, ou outra solução equivalente que vença o teste cego. O fluxo do pedido não muda: se o nome está no cache, usa o banco; se não está, chama a API, grava no cache e segue.
+- **Ponto de atenção (risco nº 1, a emenda aparecer):** a voz local e a voz da API precisam conviver no mesmo vídeo sem que a criança nem os pais percebam troca de voz. Por isso:
+  1. o teste cego (§5.5) ganha um **candidato local**, nas mesmas condições, e um **teste de emenda mista** (narração da voz da API + nome gerado pela voz local);
+  2. o lote do banco inicial é um **script reproduzível** (lista de nomes em texto → áudios no cache, com a chave normalizada de `packages/core`), com relatório de quantos nomes entraram e custo zero;
+  3. a lista de nomes tem estrutura e fonte sugerida prontas; a geração em si é pós-MVP.
+- **Como entrou no desenho:** ver "Estratégia de vozes do cache" em `docs/teste-cego-voz/README.md` e a regra "uma voz por vídeo" em `docs/ENTENDIMENTO.md`, §6.
+
 ---
 
 ## Pendentes de decisão do dono
 
 | Decisão | Prazo sugerido | Onde estão as opções | O que trava |
 |---|---|---|---|
-| **Voz do Papai Noel (provedor de TTS e voz)** | **21/12, manhã** | Plano §5.5 · teste cego pronto em `docs/teste-cego-voz/` | Narração mestre, cache de nomes, E2 e E3 |
+| **Voz do Papai Noel (provedor de TTS e voz)** | **21/12, manhã** | Plano §5.5 · teste cego pronto em `docs/teste-cego-voz/` (com candidato local, D-003) | Narração mestre, cache de nomes, E2 e E3 |
+| Banco inicial: voz local compatível com a voz mestre? | Depois do teste cego | Resultado da "emenda mista" no teste cego (D-003) | Só o banco inicial pós-MVP (não bloqueia o MVP) |
 | **Preço de lançamento** | 22/12 | Plano §5.3 | Valor da cobrança Pix e texto da landing |
 | **Marca e domínio** | 22/12 | Plano §5.2 | Landing, e-mails, DNS do e-mail, cadastro no Mercado Pago (nome que aparece no extrato do comprador) |
 | **Hospedagem** (e storage) | 22/12 | Plano §5.6 | Go-live (E8); URL pública do webhook do Mercado Pago |
