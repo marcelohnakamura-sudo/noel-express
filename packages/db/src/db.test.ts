@@ -1,0 +1,119 @@
+/**
+ * Testes contra um Postgres real. Rodam só com DATABASE_URL_TESTE definido
+ * (ex.: o Postgres do docker compose). Cada execução usa um schema novo.
+ */
+import { after, before, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import postgres from "postgres";
+import {
+  concluirJob, confirmarPagamento, criarPedido, expirarPedidos, falharJob,
+  pegarProximoJob, reenfileirar, registrarCobranca, registrarEvento, buscarPedido,
+} from "./index";
+import { migrar } from "./migrar";
+
+const URL = process.env.DATABASE_URL_TESTE;
+const schema = `teste_${randomBytes(4).toString("hex")}`;
+let sql: postgres.Sql;
+
+async function novoPedidoPendente(valor = 1490, txid = randomBytes(4).toString("hex")) {
+  const id = await criarPedido(sql, { email: "Pai@Exemplo.com", nomeCrianca: "Ana", nomeCriancaChave: "ana", presenteador: null, valorCentavos: valor, roteiroVersao: "dev" });
+  await registrarCobranca(sql, id, "falso", { idExterno: txid, copiaECola: "x", qrCodeBase64: null, urlInstrucoes: null, expiraEm: new Date(Date.now() + 3600_000) });
+  return { id, txid };
+}
+
+describe("banco (pedidos e fila)", { skip: !URL && "DATABASE_URL_TESTE não definido" }, () => {
+  before(async () => {
+    const admin = postgres(URL!, { onnotice: () => {} });
+    await admin.unsafe(`create schema ${schema}`);
+    await admin.end();
+    sql = postgres(URL!, { onnotice: () => {}, connection: { search_path: schema }, max: 12 });
+    const aplicadas = await migrar(sql);
+    assert.ok(aplicadas.length >= 2);
+    assert.deepEqual(await migrar(sql), [], "segunda execução não reaplica nada");
+  });
+
+  after(async () => {
+    await sql?.unsafe(`drop schema ${schema} cascade`);
+    await sql?.end();
+  });
+
+  test("e-mail do cliente é normalizado e reaproveitado", async () => {
+    const a = await novoPedidoPendente();
+    const b = await novoPedidoPendente();
+    const [pa, pb] = [await buscarPedido(sql, a.id), await buscarPedido(sql, b.id)];
+    assert.equal(pa!.email, "pai@exemplo.com");
+    assert.equal(pa!.status, "aguardando_pagamento");
+    assert.equal(pb!.email, pa!.email);
+    assert.equal(await buscarPedido(sql, "nao-e-uuid"), null);
+  });
+
+  test("confirmação é única mesmo com 10 webhooks simultâneos", async () => {
+    const { id, txid } = await novoPedidoPendente();
+    const r = await Promise.all(Array.from({ length: 10 }, () => confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: txid, valorCentavos: 1490 })));
+    assert.equal(r.filter((x) => x === "confirmado").length, 1);
+    assert.equal(r.filter((x) => x === "ja_processado").length, 9);
+    const [linha] = await sql<{ n: number }[]>`select count(*)::int as n from jobs_render where pedido_id = ${id}`;
+    const n = linha!.n;
+    assert.equal(n, 1);
+    assert.equal((await buscarPedido(sql, id))!.status, "na_fila");
+  });
+
+  test("pagamento de outra cobrança ou com valor diferente não confirma", async () => {
+    const { id, txid } = await novoPedidoPendente();
+    assert.equal(await confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: "outro", valorCentavos: 1490 }), "nao_encontrado");
+    assert.equal(await confirmarPagamento(sql, { pedidoId: id, provedor: "mercadopago", idExterno: txid, valorCentavos: 1490 }), "nao_encontrado");
+    assert.equal(await confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: txid, valorCentavos: 100 }), "valor_divergente");
+    const p = await buscarPedido(sql, id);
+    assert.equal(p!.status, "aguardando_pagamento");
+    assert.match(p!.erro_motivo!, /valor pago/);
+  });
+
+  test("notificação repetida é detectada", async () => {
+    assert.equal(await registrarEvento(sql, "falso", "notif-1", "pg-1", { a: 1 }), true);
+    assert.equal(await registrarEvento(sql, "falso", "notif-1", "pg-1", { a: 1 }), false);
+  });
+
+  test("Pix pago depois de expirar ainda gera o vídeo", async () => {
+    const { id, txid } = await novoPedidoPendente();
+    await sql`update pedidos set pix_expira_em = now() - interval '1 hour' where id = ${id}`;
+    assert.ok((await expirarPedidos(sql)) >= 1);
+    assert.equal((await buscarPedido(sql, id))!.status, "expirado");
+    assert.equal(await confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: txid, valorCentavos: 1490 }), "confirmado");
+  });
+
+  test("fila: um job por worker, reagendamento, erro após 3 tentativas e conclusão", async () => {
+    await sql`update jobs_render set concluido_em = now()`; // isola dos testes anteriores
+    const { id, txid } = await novoPedidoPendente();
+    await confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: txid, valorCentavos: 1490 });
+
+    const [j1, j2] = await Promise.all([pegarProximoJob(sql, "w1"), pegarProximoJob(sql, "w2")]);
+    const job = j1 ?? j2;
+    assert.ok(job && !(j1 && j2), "exatamente um worker pega o job");
+    assert.equal(job.nomeCrianca, "Ana");
+    assert.equal((await buscarPedido(sql, id))!.status, "renderizando");
+
+    assert.equal(await falharJob(sql, job, "ffmpeg caiu"), "reagendado");
+    assert.equal(await pegarProximoJob(sql, "w1"), null, "reagendado fica esperando");
+    assert.equal((await buscarPedido(sql, id))!.status, "na_fila");
+
+    await sql`update jobs_render set proxima_tentativa_em = now() where pedido_id = ${id}`;
+    const t2 = (await pegarProximoJob(sql, "w1"))!;
+    assert.equal(t2.tentativas, 2);
+    await falharJob(sql, t2, "de novo");
+    await sql`update jobs_render set proxima_tentativa_em = now() where pedido_id = ${id}`;
+    const t3 = (await pegarProximoJob(sql, "w1"))!;
+    assert.equal(await falharJob(sql, t3, "terceira"), "erro");
+    const p = (await buscarPedido(sql, id))!;
+    assert.equal(p.status, "erro");
+    assert.equal(p.erro_motivo, "terceira");
+
+    assert.equal(await reenfileirar(sql, id), true);
+    assert.equal(await reenfileirar(sql, id), false, "não duplica job aberto");
+    const t4 = (await pegarProximoJob(sql, "w1"))!;
+    await concluirJob(sql, t4, { videoCaminho: `pedidos/${id}/video.mp4`, duracaoMs: 300000, tempoMs: 9000 });
+    const pronto = (await buscarPedido(sql, id))!;
+    assert.equal(pronto.status, "pronto");
+    assert.equal(pronto.video_caminho, `pedidos/${id}/video.mp4`);
+  });
+});

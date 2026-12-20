@@ -11,7 +11,7 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ../packages/db/migrations:/docker-entrypoint-initdb.d:ro
+    # Migrações: pnpm --filter @noel/db migrar (controla o que já foi aplicado)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U noel -d noel"]
       interval: 5s

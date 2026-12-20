@@ -4,15 +4,20 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./migrar": "./src/migrar.ts"
   },
   "scripts": {
+    "migrar": "tsx src/cli-migrar.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@noel/core": "workspace:*",
     "postgres": "^4.3.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16"
   }
 }

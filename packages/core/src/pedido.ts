@@ -21,7 +21,8 @@ export const TRANSICOES: Record<StatusPedido, readonly StatusPedido[]> = {
   renderizando: ["pronto", "erro", "na_fila"],
   pronto: ["na_fila"], // "renderizar de novo" pelo painel
   erro: ["na_fila"],
-  expirado: [],
+  // Pix pago depois do prazo ainda é dinheiro do cliente: entrega o vídeo.
+  expirado: ["pago"],
 };
 
 export function podeTransicionar(de: StatusPedido, para: StatusPedido): boolean {

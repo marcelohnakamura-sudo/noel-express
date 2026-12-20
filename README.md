@@ -6,6 +6,9 @@ Conceito: uma caça aos presentes escondidos nas cenas de Natal, com o nome da c
 - Produto (fonte da verdade): `docs/brief-produto.md`
 - Entendimento, pipeline de renderização e riscos: `docs/ENTENDIMENTO.md`
 - Arquitetura, etapas e decisões em aberto: `docs/plano-de-trabalho.md`
+- Decisões do dono: `docs/DECISOES.md`
+- Pagamento (Mercado Pago): `docs/pagamento-mercado-pago.md`
+- Teste cego de voz: `docs/teste-cego-voz/`
 - Regras de trabalho: `CLAUDE.md`
 
 ## Estrutura
@@ -15,6 +18,7 @@ apps/web        Next.js mobile-first: landing, pedido, Pix, meus vídeos, painel
 apps/worker     Fila de renderização: TTS (com cache) + ffmpeg
 packages/core   Tipos e regras compartilhadas (status, nome, slots)
 packages/db     Migrações SQL e cliente Postgres (banco e fila)
+packages/pagamentos  Pix: Mercado Pago e simulado
 assets/         Manifesto e textos dos roteiros (binários ficam no storage)
 scripts/        Ferramentas de operação (master, cache de TTS)
 infra/          Postgres local e imagem do worker
@@ -38,11 +42,25 @@ pnpm infra:up
 ```
 
 ```bash
+pnpm --filter @noel/db migrar
+```
+
+```bash
+pnpm --filter @noel/worker assets:provisorios && pnpm --filter @noel/worker master:montar
+```
+
+```bash
 pnpm dev:web
 ```
 
 ```bash
-pnpm typecheck
+pnpm dev:worker
+```
+
+Abra `http://localhost:3000/pedido`, faça um pedido e use "Simular pagamento" na tela do Pix.
+
+```bash
+pnpm typecheck && pnpm test
 ```
 
 Pix, TTS, e-mail e storage rodam em modo simulado (`falso`/`disco`) até o dono decidir os provedores.

@@ -4,7 +4,7 @@ Infraestrutura **local** e arquivos de empacotamento. Nada aqui publica ou cria 
 
 | Arquivo | Para quê |
 |---|---|
-| `docker-compose.yml` | Postgres local; aplica `packages/db/migrations` na primeira subida |
+| `docker-compose.yml` | Postgres local (as migrações são aplicadas com `pnpm --filter @noel/db migrar`) |
 | `worker.Dockerfile` | Imagem do worker (Node 22 + ffmpeg), portátil para qualquer hospedagem |
 
 ## Uso local

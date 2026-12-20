@@ -23,6 +23,9 @@ importers:
       '@noel/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@noel/pagamentos':
+        specifier: workspace:*
+        version: link:../../packages/pagamentos
       next:
         specifier: ^16.5.3
         version: 16.5.3(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -32,6 +35,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
@@ -82,6 +88,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@noel/core':
+        specifier: workspace:*
+        version: link:../core
       postgres:
         specifier: ^4.3.0
         version: 4.3.0
@@ -89,6 +98,18 @@ importers:
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
+
+  packages/pagamentos:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
 
 packages:
 
@@ -927,6 +948,9 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
+
   sharp@0.35.6:
     resolution: {integrity: sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA==}
     engines: {node: '>=20.9.0'}
@@ -1568,6 +1592,8 @@ snapshots:
 
   semver@7.8.6:
     optional: true
+
+  server-only@0.0.1: {}
 
   sharp@0.35.6(@types/node@22.20.8):
     dependencies:

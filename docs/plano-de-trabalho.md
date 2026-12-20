@@ -153,6 +153,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 
 ### E5 — Pagamento Pix + fila *(adiantada em 20/12; ligar credenciais em 21–22/12)*
 - Adaptador Pix do **Mercado Pago** (`packages/pagamentos`), com modo simulado para desenvolver sem conta; detalhes em `docs/pagamento-mercado-pago.md`. Adaptador Pix (cobrança com QR e copia e cola, consulta, validação do webhook); tela de pagamento com atualização automática; job criado na mesma transação que marca `pago`.
+- ✔ 20/12, em modo simulado: pedido → Pix → webhook → fila → vídeo pronto em ~10 s, testado no navegador em 375 px; 10 webhooks simultâneos → 1 render. Falta ligar as credenciais de teste do Mercado Pago (depende da conta).
 - **Pronto quando:** em **sandbox**, pagamento → `pronto` sem intervenção humana; webhook repetido ou fora de ordem não gera dois renders; Pix não pago expira; conciliação manual pelo painel funciona.
 
 ### E6 — Entrega: página do vídeo, e-mail e "meus vídeos" *(22/12)*
