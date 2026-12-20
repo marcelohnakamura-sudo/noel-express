@@ -35,7 +35,7 @@ const { values } = parseArgs({
     lista: { type: "boolean", default: false },
     simular: { type: "boolean", default: false },
     "gravar-roteiro": { type: "boolean", default: false },
-    "max-referencia-s": { type: "string", default: "25" },
+    "max-referencia-s": { type: "string", default: "12" },
   },
 });
 const versao = values.roteiro!;
@@ -127,6 +127,7 @@ try {
   await ffmpeg(["-f", "concat", "-safe", "0", "-i", lista, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", mestre]);
 
   // ---------- 6. Referência para a clonagem local: voz SECA (sem cadeia), só as falas marcadas ----------
+  // O Chatterbox usa só os primeiros ~10 s da referência: as primeiras falas marcadas pesam mais.
   const refs = falas(narracao).filter((f) => f.referencia);
   const maxRefMs = Number(values["max-referencia-s"]) * 1000;
   const partesRef: string[] = [];

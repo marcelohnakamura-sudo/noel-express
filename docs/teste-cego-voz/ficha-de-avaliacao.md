@@ -1,57 +1,57 @@
-# Ficha de avaliação — teste cego de voz
+# Ficha de avaliação — voz do Papai Noel (D-004)
 
 Data: ____/____/2026 · Ouvido em: ( ) celular ( ) fone ( ) caixa de som
 
-Notas de 1 (ruim) a 5 (ótimo). Preencha **antes** de abrir o gabarito.
+Notas de 1 (ruim) a 5 (ótimo). Preencha **antes** de abrir qualquer gabarito.
 
-## 1. Personagem (trecho de narração)
+## 1. Voz premium no Magnific (teste v3 × v4; ver docs/narracao-magnific.md, §2)
 
-| Critério | Voz A | Voz B | Voz C |
-|---|---|---|---|
-| Parece o Papai Noel (idade, calor, alegria) | | | |
-| Naturalidade (não parece robô) | | | |
-| Clareza para uma criança de 3–8 anos | | | |
+| Critério | Voz/modelo 1 | Voz/modelo 2 | Voz/modelo 3 | Voz/modelo 4 |
+|---|---|---|---|---|
+| Consistência entre as 3 falas (mesma pessoa, mesma sala) | | | | |
+| Sotaque brasileiro natural | | | | |
+| Parece o Papai Noel (idade, calor, risada) | | | | |
+| Sem artefatos (chiado, cortes, voz metálica) | | | | |
 
-## 2. Pronúncia dos nomes ("Muito bem, {nome}! Você achou o presente!")
+Escolhida: ______________________ (modelo: ________, stability: ____, similarity: ____)
+
+## 2. Pronúncia dos nomes na voz clonada (teste-voz --provedores local) ("Muito bem, {nome}! Você achou o presente!")
 
 Marque ✓ (certo), ~ (aceitável) ou ✗ (errado).
 
-| Nome | Voz A | Voz B | Voz C |
-|---|---|---|---|
-| Maria Eduarda | | | |
-| Kauê | | | |
-| Thalyta | | | |
-| Ýago | | | |
-| Heitor | | | |
-| Ícaro | | | |
-| João Pedro | | | |
-| Enzo Gabriel | | | |
-| Maitê | | | |
-| Davi Lucca | | | |
-| Ayla | | | |
-| Gael | | | |
-| Benício | | | |
-| Anthony | | | |
-| Isis | | | |
-| **Total de ✗** | | | |
+| Nome | Clone local |
+|---|---|
+| Maria Eduarda | |
+| Kauê | |
+| Thalyta | |
+| Ýago | |
+| Heitor | |
+| Ícaro | |
+| João Pedro | |
+| Enzo Gabriel | |
+| Maitê | |
+| Davi Lucca | |
+| Ayla | |
+| Gael | |
+| Benício | |
+| Anthony | |
+| Isis | |
+| **Total de ✗** | |
 
-## 3. Emenda (o nome parece colado?)
+## 3. Emenda (teste cego com ouvintes)
 
-1 = dá para perceber claramente · 5 = impossível perceber.
+Não se preenche aqui: o resultado sai de `teste-emenda --apurar` (critérios em README.md). Anote o resumo:
 
-| Amostra | Voz A | Voz B | Voz C |
-|---|---|---|---|
-| Emenda — Maria Eduarda | | | |
-| Emenda — Kauê | | | |
-| Emenda — Thalyta | | | |
+| Tipo | % que percebeu corte |
+|---|---|
+| clone | |
+| premium encaixado | |
+| contínua | |
 
-## 4. Resultado
+Veredito: ( ) passou ( ) não passou · Ouvintes: ____
 
-- Eliminadas (emenda perceptível ou mais de 2 nomes ✗): __________
-- Preferida: Voz ____ · Segunda opção: Voz ____
-- Observações (tom, velocidade, algo a ajustar):
+## 4. Decisão do dono
 
----
-
-Gabarito (preencher depois de abrir): A = __________ · B = __________ · C = __________
-**Escolha registrada em `docs/DECISOES.md` em ____/____.**
+- Voz premium aprovada: ( ) sim ( ) não
+- Voz clonada aprovada para os nomes (entra em `audio.vozesCompativeis`): ( ) sim ( ) não
+- Se não: alternativa escolhida (docs/nomes-novos.md): __________

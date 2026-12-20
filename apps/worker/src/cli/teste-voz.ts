@@ -69,7 +69,7 @@ for (const c of escolhidos) {
   const faltando = c.variaveis.filter((v) => !process.env[v]);
   const v = c.verificar ? await c.verificar() : { ok: true, detalhe: "" };
   if (faltando.length) indisponiveis.set(c.id, `faltam no .env: ${faltando.join(", ")}`);
-  else if (!v.ok) indisponiveis.set(c.id, `não instalado (${v.detalhe.slice(0, 120)})`);
+  else if (!v.ok) indisponiveis.set(c.id, `indisponível (${v.detalhe.slice(0, 120)})`);
   const custo = c.custoZero ? "custo zero" : `${totalChars} caracteres pagos`;
   console.log(`  - ${c.id}: ${custo} · ${indisponiveis.get(c.id) ?? "pronto"}`);
 }

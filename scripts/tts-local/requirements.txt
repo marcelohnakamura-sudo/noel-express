@@ -1,4 +1,6 @@
-# TTS local (D-003). Instalar num ambiente virtual: ver README.md desta pasta.
-kokoro>=0.9
+# TTS local (D-003, D-004). Instalar num ambiente virtual: ver README.md desta pasta.
+# Motor padrão (clonagem por referência; pacote MIT, conferir a licença dos pesos):
+chatterbox-tts==0.1.7
 soundfile>=0.12
-numpy
+# Motor opcional (pt-BR nativo, sem clonagem; precisa de espeak-ng):
+kokoro>=0.9

@@ -13,7 +13,8 @@
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "teste-voz": "tsx src/cli/teste-voz.ts",
-    "narracao:montar": "tsx src/cli/narracao-montar.ts"
+    "narracao:montar": "tsx src/cli/narracao-montar.ts",
+    "teste-emenda": "tsx src/cli/teste-emenda.ts"
   },
   "dependencies": {
     "@noel/core": "workspace:*",

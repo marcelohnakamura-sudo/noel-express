@@ -1,60 +1,89 @@
-# Teste cego de voz do Papai Noel (plano §5.5)
+# Teste cego de voz do Papai Noel (redefinido pela D-004)
 
-**Objetivo:** o dono escolher, **de ouvido e sem saber qual é qual**, o provedor e a voz de TTS do Papai Noel. A escolha destrava a narração mestre, o cache de nomes (E2) e a montagem do master v1 (E3).
-**Prazo sugerido:** manhã de 21/12 (ponto de controle das 12h no plano).
-**Estado:** tudo pronto. **A geração das amostras aguarda as chaves e a aprovação de custo do dono.** Nada foi gerado em provedor real.
+**Pergunta do teste:** o nome gerado **localmente** (voz clonada), encaixado na **narração real** do Magnific/ElevenLabs, passa sem o ouvinte perceber o corte?
 
-## O que é comparado
+**Decisão do dono:** a voz premium (escolhida no Magnific, `docs/narracao-magnific.md`, §2) e a aprovação final do resultado deste teste.
 
-| Candidato | O que testa | Configuração padrão (ajustável no `.env`) |
+**Estado:** ferramentas prontas e ensaiadas com tons no lugar da voz. **Falta o áudio real:** a narração premium (gerada pelo dono ou pela equipe, fora da sessão) e o modelo local instalado no Mac.
+
+## As três etapas
+
+| Etapa | O que decide | Quem | Como |
+|---|---|---|---|
+| 1. Voz premium | Qual voz e modelo (v3 × v4) do ElevenLabs no Magnific | Dono, de ouvido | `docs/narracao-magnific.md`, §2 |
+| 2. Pronúncia dos nomes clonados | Se o clone local fala bem os nomes difíceis | Dono | `teste-voz` com o candidato local + `ficha-de-avaliacao.md` |
+| 3. **Emenda (o teste cego)** | Se o nome clonado, encaixado, passa despercebido | 5 ou mais ouvintes que **não sabem** do teste | `teste-emenda` + apuração |
+
+## Etapa 3 em detalhe: o teste cego de emenda
+
+### O que o ouvinte escuta
+
+Cada amostra é um **trecho curto da narração real** (fala antes → nome → fala depois), em um de três tipos, sem saber qual:
+
+| Tipo | Como é feito | Serve para |
 |---|---|---|
-| **ElevenLabs** | Voz mais "personagem" | Modelo `eleven_multilingual_v2`; a **voz** é escolhida pelo dono na biblioteca de vozes (buscar algo como "old man", "warm", "grandfather", "Santa") → `TTS_ELEVENLABS_VOZ_ID` |
-| **Azure Speech** | Barato e com controle fino de pronúncia (SSML) | `pt-BR-AntonioNeural`, fala 8% mais lenta e 8% mais grave (`TTS_AZURE_VOZ`, `TTS_AZURE_RATE`, `TTS_AZURE_PITCH`) |
-| **OpenAI TTS** | Voz guiada por instrução de estilo ("senhor idoso, caloroso, alegre") | `gpt-4o-mini-tts`, voz `onyx` (`TTS_OPENAI_MODELO`, `TTS_OPENAI_VOZ`) |
+| **clone** | Nome gerado pelo **modelo local** (voz clonada), encaixado **exatamente como no vídeo** (mesma cadeia de voz, loudness, janela, fades) | O que está sendo testado |
+| **premium** | Nome gerado **no Magnific**, na mesma voz premium, encaixado do mesmo jeito | Isola a voz: se o clone e o premium empatam, a voz clonada não denuncia nada |
+| **contínua** | O trecho inteiro **numa tomada só** no Magnific, sem montagem | Mede o "ruído de fundo": quanto o ouvinte acha corte onde não há |
 
-Os três adaptadores (`apps/worker/src/tts/provedores/`) já seguem a interface do worker: **o vencedor vira o TTS de produção sem retrabalho**.
+Cada combinação trecho × nome aparece em **um** tipo só, e os tipos se distribuem igualmente entre os trechos (chamado, meio, despedida). Com 3 trechos e 6 nomes, são **18 amostras**, cerca de 3 minutos de escuta. Se a trilha final já estiver no storage, ela entra por baixo, no mesmo nível do vídeo.
 
-## O que cada voz grava (`frases.json`)
+### Passo a passo
 
-19 amostras por voz, **970 caracteres por voz** (cerca de 2.900 nos três provedores):
-
-1. **Trecho de narração**: para julgar o personagem (calor, idade, alegria).
-2. **Frase padrão com 15 nomes difíceis**: *"Muito bem, {nome}! Você achou o presente!"* com Maria Eduarda, Kauê, Thalyta, Ýago, Heitor, Ícaro, João Pedro, Enzo Gabriel, Maitê, Davi Lucca, Ayla, Gael, Benício, Anthony e Isis (compostos, acentos, grafias com y/th/h, nomes curtos e um nome inglês comum no Brasil).
-3. **3 emendas**: um trecho de narração e a frase "Muito bem, {nome}!" são gerados **separadamente** e colados pelo **mesmo processo do vídeo real** (corte de silêncio, loudnorm, pausa de 0,25 s). Isso testa o risco nº 1: dá para perceber que o nome foi colado?
-
-Todas as amostras saem com o **mesmo volume** (−16 LUFS), para que a voz mais alta não ganhe por isso.
-
-## Custo
-
-Menos de mil caracteres por voz: centavos de dólar, ou zero dentro do crédito ou plano gratuito inicial de cada provedor. **Confirmar o preço atual no painel de cada um antes de rodar.** Nenhuma chamada é feita sem a flag `--confirmo-custo`.
-
-## Passo a passo
-
-1. **Dono:** criar (ou usar) as contas nos provedores que quiser testar e colocar as chaves no `.env` da raiz. Nunca colar chaves no chat nem no git:
-   ```
-   TTS_ELEVENLABS_API_KEY=...
-   TTS_ELEVENLABS_VOZ_ID=...
-   TTS_AZURE_KEY=...
-   TTS_AZURE_REGIAO=brazilsouth
-   TTS_OPENAI_API_KEY=...
-   ```
-2. Conferir o plano, sem custo:
+1. **Magnific** (dono ou equipe): gerar as falas da narração **e os controles** (`controle-frase-…` e `controle-continua-…`) seguindo `docs/narracao-magnific.md`. A lista sai de:
    ```bash
-   pnpm --filter @noel/worker teste-voz
+   pnpm --filter @noel/worker narracao:montar --roteiro v1 --lista
    ```
-3. Com a aprovação do custo, gerar (os provedores podem ser só os que tiverem chave):
+2. **Montar a narração**, o que também gera a referência da clonagem:
    ```bash
-   pnpm --filter @noel/worker teste-voz --provedores elevenlabs,azure,openai --confirmo-custo
+   pnpm --filter @noel/worker narracao:montar --roteiro v1
    ```
-4. Abrir `.render/teste-cego-voz/<data>/index.html` **no celular ou com fone**, ouvir as vozes A, B e C item por item e preencher a `ficha-de-avaliacao.md`.
-5. Só depois abrir `gabarito-so-abrir-depois/gabarito.json` e registrar a escolha em `docs/DECISOES.md`.
+3. **Mac:** instalar o modelo local (`scripts/tts-local/README.md`) e apontar `TTS_LOCAL_REFERENCIA` para a `referencia-voz.wav` gerada no passo 2.
+4. **Gerar as amostras** (custo zero):
+   ```bash
+   pnpm --filter @noel/worker teste-emenda --roteiro v1
+   ```
+5. **Ouvintes:** enviar a pasta `.render/teste-emenda/<data>/` (sem a subpasta `gabarito-so-abrir-depois`). Cada ouvinte:
+   - abre `index.html` no celular, **com fone**;
+   - responde "ouviu algum corte, colagem ou troca de voz?" em cada amostra;
+   - toca em "Baixar minhas respostas".
 
-Para comparar duas vozes do mesmo provedor (ex.: duas vozes da ElevenLabs), rode o passo 3 duas vezes, trocando `TTS_ELEVENLABS_VOZ_ID`.
+   **Não contar** ao ouvinte que existe uma voz clonada nem onde fica o nome. Pedir só um apelido, sem dado pessoal.
+6. **Apurar:** juntar os `respostas-*.json` na pasta do teste e rodar:
+   ```bash
+   pnpm --filter @noel/worker teste-emenda --apurar .render/teste-emenda/<data>
+   ```
+7. **Se passar e o dono aprovar:** declarar o `vozHash` do clone (o comando imprime) em `audio.vozesCompativeis` do `roteiro.json`. Sem isso, o worker se recusa a usar a voz clonada (uma voz por vídeo).
 
-Ensaio sem custo do próprio script (tom no lugar da voz): `pnpm --filter @noel/worker teste-voz --provedores falso --confirmo-custo`.
+Ensaio completo sem nenhum áudio real, com tons: `narracao:montar --simular` e depois `teste-emenda --simular --tts falso`.
 
-## Como decidir
+### Critérios sugeridos (o dono pode ajustar)
 
-- **Eliminatório:** emenda perceptível nas 3 amostras de emenda, ou mais de 2 nomes pronunciados errado sem correção fácil.
-- **Peso maior:** emenda e pronúncia (são o produto). Depois, "cara de Papai Noel". Custo só desempata.
-- Pronúncia errada de 1 ou 2 nomes **não elimina**: o painel terá correção de pronúncia, e o Azure aceita fonética via SSML.
+| Critério | Valor | Se falhar, o problema é… |
+|---|---|---|
+| Ouvintes | **5 ou mais** | Amostra pequena demais para concluir |
+| Clone × premium encaixado | clone percebido **no máximo 10 pontos** acima do premium | **A voz clonada** (sotaque, timbre, ritmo): ajustar referência e parâmetros (`scripts/tts-local/README.md`) ou ir para o plano B |
+| Teto do clone | clone percebido em **no máximo 30%** das respostas | Emenda perceptível demais para vender |
+| Premium encaixado × contínua | premium percebido **no máximo 10 pontos** acima da contínua | **A montagem** (pausas, janelas, fades, trilha), não a voz: ajustar a cadeia ou as pausas e montar de novo |
+
+São números de bom senso para uma decisão rápida, não estatística rigorosa: com 5 a 8 ouvintes, uma diferença de poucos pontos é ruído. **Ouça também as amostras em que o clone foi percebido**: o motivo costuma ficar óbvio.
+
+### Se não passar
+
+Escada de alternativas em `docs/nomes-novos.md` (decisão do dono):
+1. narração e nomes no mesmo modelo local (uma voz só, sem emenda entre vozes);
+2. exceção à D-004 para gerar os nomes também no Magnific (reabre o custo).
+
+## Etapa 2: pronúncia dos nomes clonados
+
+```bash
+pnpm --filter @noel/worker teste-voz --provedores local --confirmo-custo
+```
+
+O candidato local tem custo zero; a flag só confirma a execução. O comando gera "Muito bem, {nome}! Você achou o presente!" com os 15 nomes de `frases.json`, na voz clonada (com `TTS_LOCAL_REFERENCIA` definido). Preencha a seção de pronúncia da `ficha-de-avaliacao.md`.
+
+Até 2 nomes errados **não eliminam**: o painel terá correção de pronúncia por grafia. Mais que isso indica sotaque ou referência ruins.
+
+## Histórico: o teste cego entre provedores (antes da D-004)
+
+A primeira versão comparava ElevenLabs, Azure e OpenAI por API, mais um candidato local. Com a D-004 (narração premium no Magnific e nomes só locais), **essa comparação deixou de ser o caminho**. O comando `teste-voz` continua no repositório, útil para a etapa 2 e para comparar duas configurações do modelo local entre si. Os adaptadores de API ficam só como referência.
