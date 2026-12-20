@@ -98,19 +98,19 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 4. Render automático (fila + worker) e e-mail com link.
 5. "Meus vídeos": acesso pelo link mágico do e-mail, que lista todos os vídeos daquele e-mail, com assistir e baixar. O login por código de 6 dígitos entra se der tempo; senão, logo depois do Natal.
 6. Painel interno mínimo: lista de pedidos com status, botão "renderizar de novo", campo de pronúncia.
-7. Cache de TTS: sob demanda pela API no MVP (cada nome novo entra no cache no primeiro pedido). O banco inicial local dos nomes mais comuns é a E2b, depois do MVP (D-003).
+7. Nomes **só com modelo local** (D-004), na voz clonada da narração premium. Cada nome gerado entra no cache. O caminho dos nomes fora do banco é decisão do dono (`docs/nomes-novos.md`); a sugestão é pré-aquecer no Mac, antes do lançamento, os nomes mais comuns que der tempo (E2b antecipada em parte).
 8. Termos de uso, política de privacidade (LGPD, dado de criança) e política de reembolso publicadas.
 
 **Fica para depois do Natal:** login por código (se não couber), prévia do nome antes de pagar, nome na tela, versão vertical, cache de ~5.000 nomes revisado, analytics de funil, cupons, testes A/B de preço, observabilidade completa, testes de carga, e tudo o que o brief já põe fora da v1 (fotos, irmãos, ligação, edições, idiomas).
 
 ### Cronograma oficial — Opção A (D-001)
 
-**Caminho crítico** (fora do código, nesta ordem de risco): **1. conta do Mercado Pago aprovada** (o dono abre pessoalmente) → **2. voz escolhida e narração gravada** → **3. assets finais** (Seedance, Veo/Flow, stock, trilha) e master v1 montado.
+**Caminho crítico** (fora do código, nesta ordem de risco): **1. conta do Mercado Pago aprovada** (o dono abre pessoalmente) → **2. voz escolhida e narração premium gerada no Magnific** (E3a) → **3. clonagem local aprovada no teste cego de emenda** (E2) → **4. assets finais** (Seedance, Veo/Flow, stock, trilha) e master v1 montado.
 
 | Dia | Código (esta sessão) | Fora do código (dono / criação) |
 |---|---|---|
 | **Dom 20/12** | E0 esqueleto ✔ · E1 pipeline local com assets provisórios · **E5 adiantada** (adaptador Mercado Pago simulado, webhook idempotente, fila, tela de pagamento) · teste cego de voz preparado | ✔ Opção A e Mercado Pago decididos · **abrir a conta no Mercado Pago** e criar a aplicação (credenciais de teste e de produção) · decidir formato 16:9 ou 9:16 · liberar as chaves de TTS para o teste cego (com aprovação de custo) |
-| **Seg 21/12** | Gerar as amostras do teste cego (com as chaves) · E2 TTS real + cache · E4 web (landing + formulário) · ligar credenciais de **teste** do Mercado Pago | **Escolher a voz** no teste cego (manhã) · narração final escrita e aprovada · gerar cenas Seedance/Veo · escolher stock e trilha com licença |
+| **Seg 21/12** | `narracao:montar` com o que chegar do Magnific · clonagem local (E2) e `teste-emenda` · E4 web (landing + formulário) · ligar credenciais de **teste** do Mercado Pago | **Escolher a voz no Magnific** (manhã, `docs/narracao-magnific.md`) · aprovar o texto da narração · **gerar a narração** por segmento · rodar a clonagem e o teste de emenda no Mac · decidir o caminho dos nomes novos · gerar cenas Seedance/Veo · escolher stock e trilha com licença |
 | **Ter 22/12** | E6 entrega (página do vídeo, e-mail, meus vídeos) · E7 painel · E3 montar o master v1 com os assets que chegarem | Decidir preço, marca/domínio, hospedagem e e-mail · conta Mercado Pago aprovada para produção |
 | **Qua 23/12** | E8 go-live (**só com aprovação expressa**) · webhook de produção apontado para a URL pública | Teste de compra real de baixo valor · aprovar o go-live · vendas ligadas até meio-dia |
 | **Qui 24/12 – Sex 25/12** | E9 operação: monitorar fila e erros, reprocessar, suporte | Divulgação (decisão do dono) |
@@ -119,8 +119,9 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 
 | Quando | Pergunta | Se a resposta for "não" |
 |---|---|---|
-| 21/12, 12h | Voz escolhida? Conta do Mercado Pago aberta (mesmo que em análise)? | Cada hora de atraso aqui empurra narração, cache e testes de pagamento |
-| 21/12, 20h | Credenciais de teste do Mercado Pago no `.env`? Narração mestre gerada? | Seguir com o pagamento simulado; o teste real fica para 22/12 |
+| 21/12, 12h | Voz escolhida no Magnific? Conta do Mercado Pago aberta (mesmo que em análise)? | Cada hora de atraso aqui empurra narração, clonagem e testes de pagamento |
+| 21/12, 20h | Narração premium entregue? Clonagem local rodou no Mac? Credenciais de teste do Mercado Pago no `.env`? | Seguir com o master provisório e o pagamento simulado; levar ao dono a escada de alternativas (`docs/nomes-novos.md`) |
+| 22/12, 12h | Teste cego de emenda aprovado? | Alternativa da escada, decisão do dono: narração e nomes no mesmo modelo local, ou exceção de nomes via Magnific |
 | 22/12, 20h | Master v1 montado e conferido? Conta aprovada para produção? Preço, marca e hospedagem decididos? | Levar ao dono as opções: lançar com menos cenas, lançar 24/12 cedo ou adiar |
 | 23/12, 10h | Compra real de baixo valor funcionou ponta a ponta? | Sem go-live até corrigir |
 
@@ -138,23 +139,36 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - `master:montar` a partir do manifesto e `master:conferir` (durações, formato, slots em silêncio, loudness da narração, contagem de presentes). ✔ feito em 20/12 — vídeo de 5 min em 1080p renderizado em ~9 s por pedido.
 - **Pronto quando:** o CLI gera um MP4 válido (H.264 + AAC, `faststart`) em menos de 30 s para um vídeo de 5 min; clipe longo cai no fallback; testes da normalização passam (nomes compostos, acentos, bloqueios).
 
-### E2 — TTS real + cache *(21/12; depende da decisão de voz)*
-- A escolha sai do teste cego preparado em `docs/teste-cego-voz/`, que inclui um candidato de **TTS local** e o teste de **emenda mista** (D-003).
-- **Para o MVP:** só o TTS sob demanda pela API vencedora (ElevenLabs é a candidata principal). Cache miss → API → grava no cache → segue; cache hit → banco.
+### E2 — Nomes com clonagem local por referência + cache *(21–22/12; depende da narração premium, D-004)*
+- **Modelo:** TTS local que clona a voz a partir de um **áudio de referência** extraído da própria narração premium. Recomendação e justificativa em `scripts/tts-local/README.md` (Chatterbox Multilingual como principal; Kokoro com conversor de timbre como plano B).
+- **Entrada:** os segmentos de referência da narração (`narracao:montar --referencia`) e a lista de nomes. **Saída:** frases-slot no cache, com o `vozHash` da voz clonada (modelo + hash da referência).
+- **Quem roda:** o dono, no Mac (custo zero). O caminho dos nomes **fora do banco** depende da decisão em `docs/nomes-novos.md`.
+- **Teste cego de emenda** (`docs/teste-cego-voz/`): trechos da narração real com o nome clonado encaixado, misturados a trechos de controle gravados inteiros no Magnific. O ouvinte não sabe onde estaria o corte.
+- **Mesmo tratamento de áudio:** `audio.cadeiaVoz` do roteiro é aplicada igualmente aos segmentos da narração e às frases-slot, com o mesmo alvo de loudness.
 - **Regra de uma voz por vídeo:** o manifesto do roteiro declara a `vozMestre` (a voz da narração mestre) e as `vozesCompativeis` (vazio por padrão). O worker recusa renderizar com um TTS que não seja a voz mestre ou uma voz declarada compatível, e só busca no cache áudios dessas vozes. Assim, voz local e voz da API nunca se misturam por acidente: a mistura só existe se for aprovada no teste de emenda mista.
-- Adaptador do provedor escolhido; cache em storage + tabela; correção de pronúncia.
-- **Pronto quando:** 20 nomes de teste (comuns, compostos, raros, com acento) renderizados e **ouvidos e aprovados pelo dono**; segundo pedido com o mesmo nome não chama o provedor; a emenda não é perceptível no teste de escuta.
+- Cache em storage + tabela; correção de pronúncia (o local aceita respelling no texto da frase).
+- **Pronto quando:** o teste cego de emenda passa (taxa de acerto dos ouvintes perto do acaso, ver critério no README do teste); 20 nomes de teste (comuns, compostos, raros, com acento) **ouvidos e aprovados pelo dono**; um segundo pedido com o mesmo nome não gera de novo.
 
 ### E2b — Banco inicial de nomes, local *(PÓS-MVP; não bloqueia nenhuma etapa; D-003)*
-- **Quem roda:** o dono, no Mac, via Claude Code. Custo zero por nome (modelo local).
+- **Quem roda:** o dono, no Mac, via Claude Code. Custo zero por nome (modelo local, voz clonada da narração premium; D-004).
+- **Quando:** previsto para depois do MVP (D-003). Com "nomes só local" (D-004), a sugestão é **antecipar o que der** antes do lançamento, para reduzir os pedidos que esperam nome novo. Decisão do dono.
 - **Entrada:** `assets/nomes/nomes-comuns.txt` (um nome por linha), montada a partir da fonte sugerida em `assets/nomes/README.md` (`pnpm --filter @noel/worker nomes:ibge` baixa o ranking público do IBGE no Mac).
 - **Execução:** `pnpm --filter @noel/worker cache:pre-aquecer --lista assets/nomes/nomes-comuns.txt --provedor local`. Valida e normaliza cada nome com `@noel/core`, gera as frases de todos os slots de nome do roteiro, grava no storage e na tabela `tts_cache` (`origem = pre_aquecido`). Pode ser interrompido e retomado: pula o que já está no cache.
 - **Saída:** relatório com nomes lidos, recusados (e por quê), repetidos, já em cache, gerados e falhas, caracteres e custo (zero no local).
-- **Condição para valer em produção:** a voz local precisa ser a voz mestre **ou** ter sido aprovada no teste de emenda mista. Se nenhuma das duas acontecer, o mesmo script gera o banco **pela API** (`--provedor` da voz mestre, com `--confirmo-custo`), e o relatório informa os caracteres para estimar o custo antes.
+- **Condição para valer em produção:** a voz clonada precisa ter sido **aprovada no teste cego de emenda** e declarada em `audio.vozesCompativeis` do roteiro. O script recusa (com aviso) uma voz que não seja a mestre nem compatível. Gerar o banco por API só com nova decisão do dono (a D-004 substituiu essa rota).
 - **Pronto quando:** o relatório mostra os nomes no cache; um pedido com um nome da lista sai sem chamar a API (verificável no log do worker: `cache: true`); 20 nomes ouvidos por amostragem sem emenda perceptível.
 
+### E3a — Narração premium no Magnific/ElevenLabs *(21/12; fora da sessão; D-004)*
+- **Responsável:** o dono ou a equipe dele, na conta Magnific dele (créditos existentes). A sessão não gera nem gasta créditos.
+- **Entrada:** o roteiro segmentado `assets/roteiro-v1/narracao.json` (texto aprovado pelo dono) e as instruções e critérios de voz em `docs/narracao-magnific.md`.
+- **Passos:** escolher a voz (comparar v3 × v4 com 3 segmentos de teste) → gerar **um arquivo por segmento**, com os nomes padronizados → gerar as **frases de controle** do teste cego → baixar tudo para `assets/roteiro-v1/narracao/` (fora do git) ou para o storage.
+- **Saída:** um áudio por segmento (WAV de preferência, MP3 aceito), mais as frases de controle.
+- **Pronto quando:** `pnpm --filter @noel/worker narracao:montar --roteiro v1` encontra todos os segmentos, monta `narracao-mestre.wav` com as janelas dos slots e `master:conferir` passa.
+- **Atenção:** abertura e fechamento são cenas com lábios (Seedance). A fala delas também sai da voz premium, e o vídeo é sincronizado **a esse áudio**. Caso contrário, o vídeo teria duas vozes de Papai Noel.
+
 ### E3 — Assets do roteiro v1 *(21–22/12; trabalho criativo em paralelo)*
-- Texto final da narração com slots marcados; geração da narração mestre no TTS escolhido; clipes Seedance/Veo/stock; trilha; master montado.
+- Narração premium recebida (E3a) e montada por `narracao:montar`, que posiciona os segmentos, abre as janelas dos slots, aplica a cadeia de voz comum e grava os `inicioMs`/`duracaoMaxMs` dos slots no roteiro (`--gravar-roteiro`). Clipes Seedance/Veo/stock ajustados à duração da narração; trilha; master montado.
+- **Se a E3a atrasar:** o desenvolvimento e os testes seguem com o master provisório (`roteiro-dev`). Ele **não é vendável**; as alternativas vendáveis estão na escada de `docs/nomes-novos.md`.
 - **Pronto quando:** `conferir-master` passa; contagem de presentes confere cena a cena (checklist no manifesto); licenças registradas em `assets/LICENCAS.md`.
 
 ### E4 — Web: landing, formulário e criação do pedido *(21–22/12)*
@@ -184,7 +198,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 ### Depois do Natal (jan–out/2027), em ordem sugerida
 1. Retrospectiva com números reais (conversão, tempo de entrega, reclamações de pronúncia).
 2. Login por código, prévia do nome antes de pagar, nome na tela (cartela final).
-3. Cache de ~5.000 nomes revisados (continuação da E2b, mesma ferramenta e mesma regra de voz: lote local se a voz local for a mestre ou tiver sido aprovada como compatível; senão, lote pela API); ferramenta de revisão em lote no painel.
+3. Cache de ~5.000 nomes revisados (continuação da E2b, mesma ferramenta e mesma regra de voz: só local, na voz clonada aprovada no teste de emenda; D-004); ferramenta de revisão em lote no painel.
 4. Observabilidade (erros, tempo de fila), testes de carga simulando 24/12, testes de ponta a ponta.
 5. Versão vertical para compartilhar, analytics de funil, cupons, testes de preço.
 6. Novos roteiros e itens hoje fora da v1 (irmãos, fotos, idiomas), conforme o dono priorizar.
@@ -229,7 +243,8 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 
 Sugestão técnica: **Mercado Pago** se a prioridade for vender em 2026 (abertura mais rápida); **Stripe** ou **Asaas** se a prioridade for 2027.
 
-### 5.5 Voz do Papai Noel (provedor de TTS e voz) *(decidir hoje; bloqueia a narração e o cache)*
+### 5.5 Voz do Papai Noel (provedor de TTS e voz) — ✔ provedor decidido na D-004 (narração no Magnific/ElevenLabs; nomes em modelo local). Falta a escolha final da voz no teste do Magnific
+*Tabela original mantida como histórico.*
 | Opção | Prós | Contras |
 |---|---|---|
 | **ElevenLabs** (voz da biblioteca ou desenhada) | Voz mais natural e "personagem"; bom português; retorna timestamps de palavras | Custo por caractere maior; termos de uso comercial e de voz precisam ser conferidos |
