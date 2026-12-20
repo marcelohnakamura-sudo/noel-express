@@ -1,7 +1,8 @@
 /**
  * Fila de renderização no próprio Postgres (docs/plano-de-trabalho.md, §1).
  * FOR UPDATE SKIP LOCKED: vários workers, nunca o mesmo job em dois.
- * Job travado há mais de 10 min (worker morreu) volta a ficar disponível.
+ * Job travado há mais de 20 min (worker morreu) volta a ficar disponível. 20 min > tempo-limite
+ * do Cloud Run (15 min, D-005): um render vivo nunca é pego por outra instância.
  */
 import type postgres from "postgres";
 
@@ -24,7 +25,7 @@ export async function pegarProximoJob(sql: postgres.Sql, workerId: string): Prom
         select id from jobs_render
         where concluido_em is null
           and proxima_tentativa_em <= now()
-          and (travado_em is null or travado_em < now() - interval '10 minutes')
+          and (travado_em is null or travado_em < now() - interval '20 minutes')
         order by proxima_tentativa_em, id
         for update skip locked
         limit 1
