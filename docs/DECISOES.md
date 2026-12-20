@@ -104,12 +104,12 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 - **Rede de segurança:** o Cloud Scheduler chama `POST /varrer` a cada 2 minutos. A varredura processa qualquer job pendente ou travado e expira Pix vencidos. Pedido concluído nunca renderiza duas vezes, porque o job é pego com `FOR UPDATE SKIP LOCKED` e só os não concluídos entram.
 - **Configuração** (revista pela D-006 com o modelo de nomes medido em CPU; números no plano §5.6):
   - concorrência 1 por instância;
-  - ~~2 vCPU e 4 GiB~~ → **4 vCPU e 8 GiB**: o modelo ocupa ~4,7 GB de RAM e o disco do Cloud Run também fica na memória (master, áudios e o MP4 final). Nome novo da criança em ~42 s de geração (contra ~55 s com 2 vCPU; 8 vCPU economizariam só ~7 s pelo dobro do preço);
+  - ~~2 vCPU e 4 GiB~~ → **4 vCPU e 12 GiB**: o modelo real chega a 6,9 GB de RAM ao carregar, e o disco do Cloud Run também fica na memória (master, áudios e o MP4 final). Nome novo da criança em ~41 s de geração com o modelo real (contra ~75 s com 2 vCPU; 8 vCPU economizariam poucos segundos pelo dobro do preço);
   - tempo-limite de 15 min;
   - máximo de 3 instâncias (teto de custo);
   - região `southamerica-east1`.
 - **Master em cache na instância quente:** o master e os stems são baixados do Storage na primeira vez e reaproveitados enquanto a instância estiver viva. Por pedido, só o áudio do nome é baixado e o MP4 final é enviado.
-- **Custo por vídeo** (estimativa e premissas no plano §5.6): ~US$ 0,032 com nome do banco e ~US$ 0,042 com nome novo (D-006). O item dominante continua sendo a **saída de dados** do MP4 do Google para o Supabase (~US$ 0,028).
+- **Custo por vídeo** (estimativa e premissas no plano §5.6): ~US$ 0,032 com nome do banco e ~US$ 0,040 a 0,047 com nome novo (D-006). O item dominante continua sendo a **saída de dados** do MP4 do Google para o Supabase (~US$ 0,028).
 
 ### Rejeitado
 - **API do Claude como worker:** API de modelo de linguagem não é hospedagem de computação. Não executa ffmpeg, não escuta fila e não guarda arquivos.
@@ -134,8 +134,8 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 - **Mesmo código para o banco e para a produção:** o provedor `TTSLocal` e o script `scripts/tts-local/tts_local.py`. No worker, o processo do modelo fica **carregado e reaproveitado** enquanto a instância estiver quente.
 - **Mesmo tratamento de áudio:** o cache guarda o áudio bruto padronizado (WAV 48 kHz mono). A cadeia de voz, a EQ, o ambiente e o loudness são aplicados **na montagem**, igualmente para nomes do banco e nomes novos (`filtroVoz`).
 - **Concorrência:** dois pedidos simultâneos com o mesmo nome novo geram o áudio **uma vez só**, por uma trava no Postgres (*advisory lock*) por frase. Quem chega depois espera e usa o que ficou no cache. Uma nova tentativa da fila também encontra o nome já gerado.
-- **Pesos do modelo:** **embutidos na imagem** do worker (~3,2 GB; imagem ~6,5 GB). Nada é baixado do Hugging Face com cliente esperando, e a versão do modelo fica congelada (a mesma do banco de nomes). Carregar na instância leva ~20 s, uma vez por instância. Baixar no cold start foi descartado: tempo parecido, mais uma dependência externa e, vindo do Supabase, ~3 GB de saída paga a cada instância nova.
-- **Dimensionamento medido** (plano §5.6): **4 vCPU e 8 GiB**. Nome novo da criança (3 frases) em ~42 s de geração; entrega do pedido em ~1 a 2,5 min. **A promessa "em minutos" se sustenta.** Ponto de atenção: vazão de ~2 pedidos com nome novo por minuto com o teto de 3 instâncias.
+- **Pesos do modelo:** **embutidos na imagem** do worker (~3,2 GB; imagem ~6,5 GB). Nada é baixado do Hugging Face com cliente esperando, e a versão do modelo fica congelada (a mesma do banco de nomes). Carregar na instância leva ~40 s (medido com os pesos reais), uma vez por instância. Revisão fixada: `5bb1f6ee` (a mesma deve gerar o banco de nomes). Baixar no cold start foi descartado: tempo parecido, mais uma dependência externa e, vindo do Supabase, ~3 GB de saída paga a cada instância nova.
+- **Dimensionamento medido** (plano §5.6, com os pesos reais): **4 vCPU e 12 GiB**. Nome novo da criança (3 frases) em ~41 s de geração; entrega do pedido em ~1 a 3 min. **A promessa "em minutos" se sustenta.** Ponto de atenção: vazão de ~2 pedidos com nome novo por minuto com o teto de 3 instâncias.
 - **Falha de geração:** a política de emergência **não foi decidida**. Hoje o pedido volta à fila e, depois de 3 tentativas, fica em "erro" para revisão. A proposta está em `docs/PROPOSTAS.md`, para decisão do dono.
 
 ---

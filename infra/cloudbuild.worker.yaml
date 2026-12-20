@@ -8,6 +8,6 @@ steps:
     args: ["build", "-f", "infra/worker.Dockerfile", "--build-arg", "CHATTERBOX_REVISAO=${_REVISAO}", "-t", "${_IMAGEM}", "."]
 images: ["${_IMAGEM}"]
 substitutions:
-  _REVISAO: main
+  _REVISAO: 5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18
 # A imagem leva torch (CPU) e ~3,2 GB de pesos: o build passa dos 10 min padrão.
 timeout: 3600s

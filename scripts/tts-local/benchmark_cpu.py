@@ -78,12 +78,15 @@ def main() -> int:
 
     # Referência: a real ou 12 s de ruído (o custo de preparar não depende do conteúdo).
     ref = a.referencia
-    if not ref:
+    if not ref and a.pesos == "reais" and modelo.conds is not None:
+        ref = None  # sem referência: usa a voz embutida do modelo (conds.pt)
+    elif not ref:
         import soundfile as sf
         ref = "/tmp/noel-bench-ref.wav"
         sf.write(ref, (np.random.randn(12 * 24000) * 0.05).astype("float32"), 24000)
     t0 = time.perf_counter()
-    modelo.prepare_conditionals(ref, exaggeration=0.5)
+    if ref:
+        modelo.prepare_conditionals(ref, exaggeration=0.5)
     r["preparar_referencia_s"] = round(time.perf_counter() - t0, 2)
 
     medidas = {}

@@ -81,7 +81,7 @@ O worker conversa com `tts_local.py` por JSON linha a linha (ver o cabeçalho do
 ## No servidor (D-006): nome novo gerado no worker do Cloud Run
 
 - O mesmo `tts_local.py` roda dentro da imagem do worker (`infra/worker.Dockerfile`): torch **CPU** (sem as bibliotecas de GPU do PyPI), `chatterbox-tts==0.1.7` e os **pesos embutidos** em `/opt/modelos/chatterbox` (`--pesos`; nada é baixado em produção).
-- O worker mantém o processo vivo (`TTS_LOCAL_PERSISTENTE=1`): o modelo carrega no primeiro nome novo da instância (~20 s) e as frases seguintes não pagam esse custo.
+- O worker mantém o processo vivo (`TTS_LOCAL_PERSISTENTE=1`): o modelo carrega no primeiro nome novo da instância (~40 s com os pesos reais e o disco frio) e as frases seguintes não pagam esse custo.
 - `--threads` = número de vCPUs; `--cache-conds` guarda a referência já processada.
 - `setuptools<81` é obrigatório: a marca d'água (`resemble-perth`) ainda importa `pkg_resources`. Sem ele, o Chatterbox não carrega ("'NoneType' object is not callable").
 
@@ -102,4 +102,15 @@ Resultado de 20/12/2026 (VM Intel Xeon 2,1 GHz; plano §5.6):
 | ~3,2 s (80 tokens) | 56,6 s | 28,9 s | 18,2 s |
 | ~4,8 s (120 tokens) | — | 38,9 s | 21,6 s |
 
-Pico de memória: ~4,7 GB. O Mac com Apple Silicon (MPS) deve ser bem mais rápido; não foi medido.
+Pico de memória: ~4,7 GB com pesos aleatórios.
+
+**Com os pesos reais** (revisão `5bb1f6ee`, `--pesos reais --pasta-pesos ...`, voz embutida do modelo):
+
+| Frase | 2 vCPU | 4 vCPU |
+|---|---|---|
+| "Ana!" | 24,8 s | 13,6 s |
+| "Muito bem, Maria Eduarda!" | 29,6 s | 14,5 s |
+| "Feliz Natal, Thalyta!" | 20,8 s | 12,6 s |
+| "Um presente muito especial de Vovó Cida." | 26,8 s | 17,1 s |
+
+Carregar o modelo: ~40 s com o disco frio. Pico de memória: **6,9 GB**. O Mac com Apple Silicon (MPS) deve ser bem mais rápido; não foi medido.

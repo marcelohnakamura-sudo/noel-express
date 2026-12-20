@@ -269,7 +269,7 @@ Sugestão técnica: fazer um **teste cego de 30 minutos** com 2–3 provedores u
 
 O que foi medido: o Chatterbox Multilingual 0.1.7 em CPU (`scripts/tts-local/benchmark_cpu.py`), numa VM Intel Xeon 2,1 GHz, limitando os núcleos como o Cloud Run limita as vCPUs (`taskset`).
 - **Pesos aleatórios com a mesma arquitetura** (T3 de 536 M parâmetros, S3Gen de 264 M, codificador de voz de 1,4 M) e o número de tokens de fala fixado por frase. O custo de cálculo não depende do valor dos pesos.
-- Os pesos reais **não puderam ser baixados** desta sessão (Hugging Face bloqueado). Com o modelo real, o tamanho de cada frase sai do próprio modelo (25 tokens por segundo de fala): a frase pode sair um pouco mais curta ou mais longa que a premissa.
+- **Depois, com os pesos reais** (revisão `5bb1f6ee` do Hugging Face, liberado pelo dono na sessão), com frases reais e a voz embutida do modelo (a referência da narração ainda não existe). Tabela logo abaixo. O modelo real gera um pouco de silêncio no fim das frases curtas ("Ana!" saiu com 5,3 s); o corte de silêncio da montagem (`filtroVoz`) remove isso.
 
 | Tempo por frase (s) | 1 vCPU | 2 vCPU | 4 vCPU | 8 vCPU (extrapolado) |
 |---|---|---|---|---|
@@ -282,18 +282,32 @@ O que foi medido: o Chatterbox Multilingual 0.1.7 em CPU (`scripts/tts-local/ben
 | Preparar a referência da voz (1ª vez) | 2,5 | 1,3 | 1,2 | ~1 |
 | Pico de memória do modelo | 4,5 GB | 4,7 GB | 4,7 GB | ~4,7 GB |
 
+**Com o modelo real (pesos e frases reais), tempo por frase:**
+
+| Frase | 2 vCPU | 4 vCPU |
+|---|---|---|
+| "Ana!" | 24,8 s | 13,6 s |
+| "Muito bem, Maria Eduarda!" | 29,6 s | 14,5 s |
+| "Feliz Natal, Thalyta!" | 20,8 s | 12,6 s |
+| "Um presente muito especial de Vovó Cida." | 26,8 s | 17,1 s |
+| **Nome novo da criança (3 frases)** | **~75 s** | **~41 s** |
+| Carregar o modelo (1ª vez na instância) | 17 s (disco já em cache) | **40 s** (disco frio, o caso do cold start) |
+| Pico de memória | **6,9 GB** | **6,9 GB** |
+
+Com 4 vCPUs, o real bate com a estimativa (~41 s contra ~42 s). Com 2 vCPUs, o real é bem mais lento que a estimativa (~75 s contra ~55 s), porque as frases reais saem mais longas. **O pico de memória real (6,9 GB, no carregamento) é maior que o estimado (4,7 GB).**
+
 - **Onde vai o tempo:** a maior parte é a etapa que transforma tokens em áudio (S3Gen), que tem um custo fixo de ~8 a 9 s por frase com 4 vCPUs (ela processa os ~10 s da referência junto com a frase). A etapa autoregressiva (T3) custa ~0,08 s por token com 4 vCPUs. A marca d'água é desprezível.
 - **8 vCPUs não foram medidos** (a VM de teste tem 4 núcleos). O valor sai de um ajuste pela lei de Amdahl a partir de 2 e 4: o ganho de 4 para 8 fica em ~15 a 25%.
-- **Memória:** o modelo ocupa ~4,7 GB. Somados o `/tmp` (que no Cloud Run ocupa RAM: master, stems, MP4) e o Node, **4 GiB não cabem**. O mínimo seguro é **8 GiB**.
+- **Memória:** o modelo real chega a **6,9 GB** no carregamento. Somados o `/tmp` (que no Cloud Run ocupa RAM: master, stems, MP4) e o Node, o pico fica em ~7,5 GB: **8 GiB cabem no limite**, sem folga. **12 GiB** dão margem por ~US$ 0,001 a mais por vídeo.
 
-**Recomendação: 4 vCPU e 8 GiB** (antes: 2 vCPU e 4 GiB).
-- Nome novo da criança em ~42 s de geração, contra ~55 s com 2 vCPUs.
+**Recomendação: 4 vCPU e 12 GiB** (antes: 2 vCPU e 4 GiB).
+- Nome novo da criança em ~41 s de geração (modelo real), contra ~75 s com 2 vCPUs.
 - O dobro de vCPUs (8) economiza só ~7 s por nome e dobra o preço por segundo.
 - **Tempo de entrega de um pedido com nome novo** (4 vCPU):
-  - instância já quente e com o modelo carregado: ~42 s de nome + ~25 s de render ≈ **1 min 10 s**;
-  - instância fria: + ~20 s para carregar o modelo + o tempo de subir a imagem (~6,5 GB; **não medido**, conferir no primeiro deploy) ≈ **1,5 a 2,5 min**.
+  - instância já quente e com o modelo carregado: ~41 s de nome + ~25 s de render ≈ **1 min 10 s**;
+  - instância fria: + ~40 s para carregar o modelo + o tempo de subir a imagem (~6,5 GB; **não medido**, conferir no primeiro deploy) ≈ **2 a 3 min**.
   - Nome **e** presenteador novos: + ~18 s.
-- **A promessa "qualquer nome, em minutos" se sustenta com os números medidos.** O ponto de atenção é o **pico**: com teto de 3 instâncias e ~1,5 min por pedido com nome novo, a vazão fica em ~2 pedidos com nome novo por minuto. Acima disso, os pedidos esperam na fila. Subir o teto aumenta a vazão e o gasto máximo (**decisão do dono**).
+- **A promessa "qualquer nome, em minutos" se sustenta com os números medidos.** Com 2 vCPUs ela também se sustenta, mas com folga menor (~2 a 3,5 min). O ponto de atenção é o **pico**: com teto de 3 instâncias e ~1,5 min por pedido com nome novo, a vazão fica em ~2 pedidos com nome novo por minuto. Acima disso, os pedidos esperam na fila. Subir o teto aumenta a vazão e o gasto máximo (**decisão do dono**).
 - **Alavancas de velocidade, se precisar** (todas mudam a voz e exigem novo teste de emenda; **não aplicadas**): referência mais curta na etapa S3Gen, menos passos de difusão (hoje 10), GPU (Cloud Run com GPU não está disponível em São Paulo, a conferir).
 
 **Custo do worker por vídeo (estimativa, com os tempos medidos)**
@@ -301,24 +315,24 @@ O que foi medido: o Chatterbox Multilingual 0.1.7 em CPU (`scripts/tts-local/ben
 | Premissa | Valor |
 |---|---|
 | Render (nome já no banco) | ~25 s cobrados (render medido: ~9–10 s; mais baixar o áudio do nome, subir o MP4 e falar com o banco) |
-| Nome novo (4 vCPU) | + ~63 s (carregar o modelo ~20 s, contado sempre por segurança; referência ~1 s; 3 frases ~42 s) |
-| Recursos recomendados | **4 vCPU, 8 GiB**, cobrança por requisição (CPU só durante a requisição) |
+| Nome novo (4 vCPU, modelo real) | + ~41 s (3 frases); + ~40 s se for o primeiro nome novo da instância (carregar o modelo) |
+| Recursos recomendados | **4 vCPU, 12 GiB**, cobrança por requisição (CPU só durante a requisição) |
 | Preço Tier 1 (página oficial, lida em 20/12) | US$ 0,000024 por vCPU-s · US$ 0,0000025 por GiB-s · US$ 0,40 por milhão de requisições |
 | São Paulo | **Tier 2** (página oficial). O preço exato do Tier 2 não foi lido; a estimativa usa **Tier 1 × 1,4** — conferir na calculadora do GCP |
-| Preço por segundo de instância (4 vCPU + 8 GiB, Tier 2 estimado) | 4 × 0,0000336 + 8 × 0,0000035 ≈ **US$ 0,000162/s** |
+| Preço por segundo de instância (4 vCPU + 12 GiB, Tier 2 estimado) | 4 × 0,0000336 + 12 × 0,0000035 ≈ **US$ 0,000176/s** |
 | Tamanho do MP4 | ~150 MB (5 min a ~4 Mbit/s; **depende do master**) |
 | Saída de dados do Google para a América do Sul (Premium) | **US$ 0,19 por GiB**, sem franquia (página oficial). O MP4 sobe do Cloud Run para o Supabase: isso é saída |
 
-| Item por vídeo | Nome no banco | Nome novo |
-|---|---|---|
-| Processamento (4 vCPU + 8 GiB) | 25 s → ~0,004 | 88 s → ~0,014 |
-| **Saída do MP4 (0,15 GiB × 0,19)** | **~0,028** | **~0,028** |
-| **Total do Cloud Run** | **~US$ 0,032** (~R$ 0,20) | **~US$ 0,042** (~R$ 0,26) |
+| Item por vídeo | Nome no banco | Nome novo (modelo já carregado) | Nome novo (1º da instância) |
+|---|---|---|---|
+| Processamento (4 vCPU + 12 GiB) | 25 s → ~0,004 | 66 s → ~0,012 | 106 s → ~0,019 |
+| **Saída do MP4 (0,15 GiB × 0,19)** | **~0,028** | **~0,028** | **~0,028** |
+| **Total do Cloud Run** | **~US$ 0,032** (~R$ 0,20) | **~US$ 0,040** (~R$ 0,24) | **~US$ 0,047** (~R$ 0,28) |
 
-Comparação dos tamanhos de instância (processamento por vídeo com nome novo, sem a saída de dados): 2 vCPU/8 GiB ≈ US$ 0,010 (~100 s); **4 vCPU/8 GiB ≈ US$ 0,014 (~88 s)**; 8 vCPU/16 GiB ≈ US$ 0,026 (~81 s). Com US$ 1 = R$ 6.
+Comparação dos tamanhos de instância (processamento de um vídeo com nome novo, primeiro da instância, sem a saída de dados): 2 vCPU/12 GiB ≈ US$ 0,015 (~140 s, entrega mais lenta); **4 vCPU/12 GiB ≈ US$ 0,019 (~106 s)**; 8 vCPU/16 GiB ≈ US$ 0,032 (~95 s, extrapolado). 4 vCPU/8 GiB custaria ~US$ 0,017, sem margem de memória. Com US$ 1 = R$ 6.
 
 - **Armazenamento da imagem** no Artifact Registry (~6,5 GB com os pesos): ~US$ 0,10 por GB/mês (a conferir) → **~US$ 0,65/mês**, fixo.
-- **Cota gratuita do Cloud Run** (por mês, página oficial): 180.000 vCPU-s, 360.000 GiB-s e 2 milhões de requisições. Com 4 vCPUs: ~100 vCPU-s por vídeo com nome do banco e ~350 vCPU-s com nome novo. Os primeiros **~500 a 1.800 vídeos do mês** ficam dentro da cota, conforme a mistura (se a cota valer para o Tier 2; conferir). **A saída de dados não tem franquia.**
+- **Cota gratuita do Cloud Run** (por mês, página oficial): 180.000 vCPU-s, 360.000 GiB-s e 2 milhões de requisições. Com 4 vCPUs: ~100 vCPU-s por vídeo com nome do banco e ~260 a 420 vCPU-s com nome novo. Os primeiros **~400 a 1.800 vídeos do mês** ficam dentro da cota, conforme a mistura (se a cota valer para o Tier 2; conferir). **A saída de dados não tem franquia.**
 - **Cold start:** cada instância nova baixa o master e os stems uma vez. Isso é entrada no Google (gratuita) e saída no Supabase. Os pesos do modelo vêm **embutidos na imagem** (sem download): o custo é o tempo de subir uma imagem de ~6,5 GB, não medido aqui.
 - **Cloud Scheduler:** 3 jobs grátis por conta de faturamento; a varredura usa 1.
 - **Como baixar o custo dominante:** um master menor reduz o MP4, a saída e o download do cliente. Sugestão: ~4 Mbit/s em 1080p; testar a qualidade no celular.
