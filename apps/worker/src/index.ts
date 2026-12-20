@@ -1,56 +1,27 @@
 /**
- * Worker de renderização: consome jobs_render (Postgres) e entrega os vídeos.
+ * Worker de renderização, modo LAÇO CONTÍNUO (desenvolvimento local e alternativa "sempre
+ * ligado"): consome jobs_render e acorda por LISTEN/NOTIFY.
+ * Em produção (D-005), o worker roda no Cloud Run em modo HTTP: src/servidor-http.ts.
  * Fluxo: docs/ENTENDIMENTO.md, §4, etapa B.
  *   pnpm --filter @noel/worker start
  */
 import "./env";
-import { hostname } from "node:os";
-import { CANAL_FILA, concluirJob, criarConexao, expirarPedidos, falharJob, pegarProximoJob, registrarCacheTTS, type JobRender } from "@noel/db";
-import type { Roteiro } from "@noel/core";
-import { renderizarPedido } from "./render/renderizar";
-import { carregarRoteiro } from "./roteiro";
+import { CANAL_FILA, criarConexao, expirarPedidos, pegarProximoJob } from "@noel/db";
+import { log as logBase, processarJob, workerIdPadrao } from "./processar";
 import { criarStorage } from "./storage";
 import { criarTTS } from "./tts";
 
 const CONCORRENCIA = Math.max(1, Number(process.env.WORKER_CONCORRENCIA ?? 2));
 const ESPERA_SEM_JOB_MS = 5000;
-const workerId = `${hostname()}-${process.pid}`;
+const workerId = workerIdPadrao();
 
 const sql = criarConexao(undefined, { max: CONCORRENCIA + 2 });
 const storage = criarStorage();
 const tts = await criarTTS();
-const roteiros = new Map<string, Promise<Roteiro>>();
 let ativo = true;
 const dormindo = new Set<() => void>();
 const acordarTodos = () => dormindo.forEach((f) => f());
-
-function log(msg: string, extra: Record<string, unknown> = {}) {
-  // Sem nome de criança nem e-mail no log (LGPD): só ids.
-  console.log(JSON.stringify({ t: new Date().toISOString(), worker: workerId, msg, ...extra }));
-}
-
-function roteiro(versao: string) {
-  if (!roteiros.has(versao)) roteiros.set(versao, carregarRoteiro(versao));
-  return roteiros.get(versao)!;
-}
-
-async function processar(job: JobRender) {
-  log("render:inicio", { pedido: job.pedidoId, tentativa: job.tentativas });
-  try {
-    const r = await renderizarPedido(
-      { nome: job.nomeCrianca, presenteador: job.presenteador ?? undefined, destino: `pedidos/${job.pedidoId}/video.mp4` },
-      await roteiro(job.roteiroVersao),
-      { storage, tts, aoGerar: async (f) => void (await registrarCacheTTS(sql, { ...f, origem: "sob_demanda" })) },
-    );
-    await concluirJob(sql, job, { videoCaminho: r.caminho, duracaoMs: r.duracaoMs, tempoMs: r.tempoMs });
-    log("render:pronto", { pedido: job.pedidoId, tempoMs: r.tempoMs, slots: r.slots.map((s) => ({ id: s.slotId, cache: s.deCache, voz: s.vozHash, fallback: s.fallback })) });
-    // E6: enviar o e-mail "seu vídeo está pronto" com o link mágico.
-  } catch (e) {
-    const erro = e instanceof Error ? e.message : String(e);
-    const destino = await falharJob(sql, job, erro);
-    log(`render:${destino}`, { pedido: job.pedidoId, erro: erro.slice(0, 300) });
-  }
-}
+const log = (msg: string, extra: Record<string, unknown> = {}) => logBase(workerId, msg, extra);
 
 async function laco(n: number) {
   while (ativo) {
@@ -59,7 +30,7 @@ async function laco(n: number) {
       return null;
     });
     if (job) {
-      await processar(job);
+      await processarJob({ sql, storage, tts, workerId: `${workerId}#${n}` }, job);
       continue;
     }
     await new Promise<void>((ok) => {

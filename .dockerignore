@@ -1,0 +1,21 @@
+# Contexto do build da imagem do worker (infra/worker.Dockerfile): só código e JSON.
+**/node_modules
+**/.next
+.git
+.env
+.env.*
+.render
+tmp
+apps/web
+docs
+scripts
+**/*.mp4
+**/*.mov
+**/*.webm
+**/*.wav
+**/*.mp3
+**/*.m4a
+**/*.flac
+**/*.ogg
+**/*.aac
+**/*.log

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "servidor": "tsx src/servidor-http.ts",
     "renderizar": "tsx src/cli/renderizar.ts",
     "assets:provisorios": "tsx src/cli/assets-provisorios.ts",
     "master:montar": "tsx src/cli/montar-master.ts",

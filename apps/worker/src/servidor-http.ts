@@ -1,0 +1,73 @@
+/**
+ * Worker em modo HTTP para o Google Cloud Run (D-005): escala a zero, acorda por evento.
+ *
+ *   POST /processar  chamado pelo site logo depois de confirmar um pagamento
+ *   POST /varrer     chamado pelo Cloud Scheduler a cada 2 min: expira Pix vencidos e processa
+ *                    o que ficou parado (gatilho perdido, falha, retentativa agendada)
+ *   GET  /saude      verificação simples (sem token)
+ *
+ * As duas rotas exigem "Authorization: Bearer <WORKER_TOKEN>". Configuração recomendada do
+ * serviço: concorrência 1, 2 vCPU, 4 GiB, tempo-limite 15 min, mínimo 0 e máximo 3 instâncias
+ * (docs/deploy.md). A resposta só sai depois do trabalho: o Cloud Run só garante CPU durante a
+ * requisição.
+ *   pnpm --filter @noel/worker servidor   (local: PORT=8080)
+ */
+import "./env";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { criarConexao, expirarPedidos } from "@noel/db";
+import { drenarFila, log as logBase, workerIdPadrao, type Contexto } from "./processar";
+import { criarStorage } from "./storage";
+import { criarTTS } from "./tts";
+
+const TOKEN = process.env.WORKER_TOKEN ?? "";
+if (TOKEN.length < 32) throw new Error("WORKER_TOKEN ausente ou curto demais (mínimo 32 caracteres; gere com: openssl rand -hex 32)");
+const PORTA = Number(process.env.PORT ?? 8080);
+// Prazo de uma requisição: abaixo do tempo-limite do Cloud Run (15 min) com folga.
+const PRAZO_MS = Number(process.env.WORKER_PRAZO_MS ?? 12 * 60_000);
+const MAX_JOBS = Number(process.env.WORKER_MAX_JOBS_POR_CHAMADA ?? 20);
+
+const workerId = workerIdPadrao();
+const ctx: Contexto = { sql: criarConexao(undefined, { max: 3 }), storage: criarStorage(), tts: await criarTTS(), workerId };
+const log = (msg: string, extra: Record<string, unknown> = {}) => logBase(workerId, msg, extra);
+
+function autorizado(req: IncomingMessage): boolean {
+  const recebido = Buffer.from((req.headers.authorization ?? "").replace(/^Bearer\s+/i, ""));
+  const esperado = Buffer.from(TOKEN);
+  return recebido.length === esperado.length && timingSafeEqual(recebido, esperado);
+}
+
+function responder(res: ServerResponse, status: number, corpo: unknown) {
+  res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(corpo));
+}
+
+// Uma drenagem por vez nesta instância (no Cloud Run a concorrência já é 1; localmente evita
+// trabalho duplicado). Uma chamada que chega durante outra pega carona no resultado.
+let emAndamento: ReturnType<typeof drenarFila> | null = null;
+function drenar() {
+  emAndamento ??= drenarFila(ctx, { maxJobs: MAX_JOBS, prazoMs: PRAZO_MS }).finally(() => (emAndamento = null));
+  return emAndamento;
+}
+
+const servidor = createServer(async (req, res) => {
+  const rota = `${req.method} ${(req.url ?? "").split("?")[0]}`;
+  try {
+    if (rota === "GET /saude") return responder(res, 200, { ok: true });
+    if (rota !== "POST /processar" && rota !== "POST /varrer") return responder(res, 404, { erro: "rota desconhecida" });
+    if (!autorizado(req)) return responder(res, 401, { erro: "não autorizado" });
+    req.resume(); // corpo ignorado: o gatilho só diz "há trabalho"; a fila diz qual
+    const expirados = rota === "POST /varrer" ? await expirarPedidos(ctx.sql) : 0;
+    const r = await drenar();
+    log(rota === "POST /varrer" ? "varredura" : "gatilho", { ...r, expirados });
+    return responder(res, 200, { ...r, expirados });
+  } catch (e) {
+    log("erro", { rota, erro: String(e).slice(0, 300) });
+    return responder(res, 500, { erro: "falha interna" });
+  }
+});
+
+servidor.listen(PORTA, () => log("worker http no ar", { porta: PORTA }));
+process.on("SIGTERM", () => {
+  // O Cloud Run manda SIGTERM ao desligar a instância; a requisição em andamento termina antes.
+  servidor.close(() => void ctx.sql.end().finally(() => process.exit(0)));
+});
