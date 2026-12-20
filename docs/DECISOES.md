@@ -63,6 +63,18 @@ Ver a seção "Comparação com o PagBank" em `docs/pagamento-mercado-pago.md`. 
 - Se a narração premium ou a clonagem local atrasarem, o desenvolvimento e os testes seguem com o master provisório (`roteiro-dev`).
 - O master provisório **não é vendável**: são cenas coloridas com tons no lugar da voz. Para vender sem a narração premium, a escada de alternativas está em `docs/nomes-novos.md` (seção "Se algo atrasar") e é decisão do dono.
 
+### Como entrou no desenho (20/12)
+| Peça | Onde | Estado |
+|---|---|---|
+| Roteiro da narração segmentado (29 falas, pausas, janelas dos slots, falas de referência) | `assets/roteiro-v1/narracao.json` | Rascunho: o dono aprova o texto |
+| Instruções e critérios de geração no Magnific | `docs/narracao-magnific.md` | Pronto; nada foi gerado |
+| Lista do que gerar, montagem da narração mestre e da referência, tempos dos slots no roteiro | `narracao:montar` (`--lista`, `--gravar-roteiro`, `--simular`) | Ensaiado com tons |
+| Mesmo tratamento de áudio em narração e nomes | `audio.cadeiaVoz` + `filtroVoz` (`apps/worker/src/render/voz.ts`) | Em uso no render |
+| Clonagem local por referência | `scripts/tts-local/` (Chatterbox Multilingual) + provedor `local` | Protocolo ensaiado com motor simulado; modelo real só no Mac |
+| Teste cego de emenda (clone × premium encaixado × tomada contínua) | `teste-emenda` + `docs/teste-cego-voz/README.md` | Ensaiado com tons; página testada no celular |
+| Banco de nomes local | `cache:pre-aquecer`, `nomes:ibge`, `assets/nomes/` | Ensaiado com motor simulado e Postgres |
+| Uma voz por vídeo | `audio.vozMestre` = identificador da voz premium; a voz clonada entra em `audio.vozesCompativeis` **só depois** de aprovada no teste de emenda; em produção, `TTS_PROVEDOR=local` | O worker recusa uma voz não declarada |
+
 ---
 
 ## Pendentes de decisão do dono
