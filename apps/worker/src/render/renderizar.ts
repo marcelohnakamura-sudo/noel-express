@@ -4,7 +4,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { textoDoSlot, type CampoSlot, type Roteiro } from "@noel/core";
+import { chaveDoNome, conferirVoz, textoDoSlot, vozesDoRoteiro, type CampoSlot, type Roteiro } from "@noel/core";
 import { ffmpeg, sondar } from "../ffmpeg";
 import type { Storage } from "../storage";
 import { resolverFrase, type ProvedorTTS } from "../tts";
@@ -23,6 +23,7 @@ export interface RelatorioSlot {
   slotId: string;
   texto: string;
   deCache: boolean;
+  vozHash: string;
   fallback: boolean;
   atempo: number;
 }
@@ -37,11 +38,18 @@ export interface ResultadoRender {
 /** Tolerância entre a duração do vídeo final e a do master. */
 const TOLERANCIA_MS = 100;
 
+/** Avisado a cada frase gerada sob demanda (o worker registra na tabela tts_cache). */
+export type AoGerarFrase = (r: { caminho: string; vozHash: string; roteiroVersao: string; slotId: string; campo: CampoSlot; nomeChave: string | null; texto: string }) => Promise<void>;
+
 export async function renderizarPedido(
   pedido: PedidoRender,
   roteiro: Roteiro,
-  deps: { storage: Storage; tts: ProvedorTTS },
+  deps: { storage: Storage; tts: ProvedorTTS; aoGerar?: AoGerarFrase },
 ): Promise<ResultadoRender> {
+  // D-003: uma voz por vídeo. Nunca gerar com um TTS que não seja a voz do roteiro.
+  const erroVoz = conferirVoz(roteiro, deps.tts.vozHash);
+  if (erroVoz) throw new Error(erroVoz);
+  const vozes = vozesDoRoteiro(roteiro);
   const t0 = performance.now();
   const pasta = await mkdtemp(join(tmpdir(), "noel-render-"));
   try {
@@ -58,7 +66,14 @@ export async function renderizarPedido(
     for (const slot of roteiro.slots) {
       let { texto, fallback } = textoDoSlot(slot, valores);
       for (let tentativa = 0; ; tentativa++) {
-        const frase = await resolverFrase(tts, storage, { roteiro: roteiro.roteiro, slotId: slot.id, texto }, pasta);
+        const frase = await resolverFrase(tts, storage, { roteiro: roteiro.roteiro, slotId: slot.id, texto }, pasta, vozes);
+        if (!frase.deCache && deps.aoGerar) {
+          const valor = fallback ? null : valores[slot.campo];
+          await deps.aoGerar({
+            caminho: frase.caminho, vozHash: frase.vozHash, roteiroVersao: roteiro.roteiro, slotId: slot.id,
+            campo: slot.campo, nomeChave: valor ? chaveDoNome(valor) : null, texto,
+          }).catch(() => {}); // o índice do cache nunca derruba um render
+        }
         const norm = await normalizarClipe(frase.arquivo, roteiro.audio.loudnessAlvoLufs, pasta, `${slot.id}-${tentativa}`);
         const plano = planejarEncaixe(norm.duracaoMs, slot);
         if (plano.acao === "fallback") {
@@ -69,7 +84,7 @@ export async function renderizarPedido(
         }
         const arquivo = await finalizarClipe(norm.arquivo, plano.atempo, plano.duracaoFinalMs, pasta, `${slot.id}-${tentativa}`);
         clipes.push({ arquivo, inicioMs: slot.inicioMs + plano.deslocamentoMs });
-        relatorio.push({ slotId: slot.id, texto, deCache: frase.deCache, fallback, atempo: plano.atempo });
+        relatorio.push({ slotId: slot.id, texto, deCache: frase.deCache, vozHash: frase.vozHash, fallback, atempo: plano.atempo });
         break;
       }
     }

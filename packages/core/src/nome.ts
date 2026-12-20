@@ -45,6 +45,11 @@ function capitalizar(palavra: string): string {
     .replace(/(^|['-])(\p{L})/gu, (_m, sep: string, letra: string) => sep + letra.toLocaleUpperCase("pt-BR"));
 }
 
+/** Chave do cache de um nome já normalizado: minúsculas, NFC, acentos preservados. */
+export function chaveDoNome(exibicao: string): string {
+  return exibicao.normalize("NFC").toLocaleLowerCase("pt-BR");
+}
+
 interface Limites {
   maxCaracteres: number;
   maxPalavras: number;
@@ -68,7 +73,7 @@ function validar(entrada: string, limites: Limites): ResultadoNome {
   if (contemTermoBloqueado(palavras)) return { ok: false, motivo: "bloqueado" };
 
   const exibicao = palavras.map(capitalizar).join(" ");
-  return { ok: true, nome: { exibicao, chave: exibicao.toLocaleLowerCase("pt-BR") } };
+  return { ok: true, nome: { exibicao, chave: chaveDoNome(exibicao) } };
 }
 
 /** Primeiro nome da criança: até 2 palavras ("Maria Eduarda"), até 20 caracteres. */

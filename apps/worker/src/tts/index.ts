@@ -51,23 +51,46 @@ export function caminhoNoCache(vozHash: string, c: ChaveCache): string {
   return `tts-cache/${voz}/${c.roteiro}/${c.slotId}/${legivel}-${hash}.wav`;
 }
 
+export interface FraseResolvida {
+  arquivo: string;
+  deCache: boolean;
+  /** Voz que gravou o áudio usado (pode ser uma voz compatível do banco inicial). */
+  vozHash: string;
+  /** Caminho no storage (chave do cache). */
+  caminho: string;
+}
+
 /**
- * Devolve o áudio bruto da frase (do cache, ou gera e grava no cache).
- * O registro na tabela tts_cache (revisado/não revisado) entra junto com o painel (E7).
+ * Devolve o áudio da frase: procura no cache em cada voz permitida pelo roteiro
+ * (voz mestre primeiro, depois as compatíveis aprovadas); se não achar, gera
+ * com o TTS principal e grava no cache. O registro na tabela tts_cache é feito
+ * por quem chama (o worker sabe o pedido e tem o banco).
  */
 export async function resolverFrase(
   tts: ProvedorTTS,
   storage: Storage,
   chave: ChaveCache,
   pastaTemp: string,
-): Promise<{ arquivo: string; deCache: boolean }> {
+  vozesPermitidas: string[] = [tts.vozHash],
+): Promise<FraseResolvida> {
+  for (const voz of vozesPermitidas) {
+    const caminho = caminhoNoCache(voz, chave);
+    if (await storage.existe(caminho)) return { arquivo: await storage.paraLocal(caminho, pastaTemp), deCache: true, vozHash: voz, caminho };
+  }
   const caminho = caminhoNoCache(tts.vozHash, chave);
-  if (await storage.existe(caminho)) return { arquivo: await storage.paraLocal(caminho, pastaTemp), deCache: true };
   const bruto = join(pastaTemp, `tts-${createHash("sha1").update(caminho).digest("hex").slice(0, 10)}.wav`);
-  const tmp = `${bruto}.orig.wav`;
-  await tts.sintetizar(chave.texto, tmp);
-  // Padroniza o que vai para o cache: WAV PCM 48 kHz mono.
-  await ffmpeg(["-i", tmp, "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", bruto]);
-  await storage.salvar(bruto, caminho);
-  return { arquivo: await storage.paraLocal(caminho, pastaTemp), deCache: false };
+  await gerarNoCache(tts, storage, chave.texto, caminho, bruto);
+  return { arquivo: await storage.paraLocal(caminho, pastaTemp), deCache: false, vozHash: tts.vozHash, caminho };
+}
+
+/** Sintetiza, padroniza (WAV PCM 48 kHz mono) e grava no storage. */
+export async function gerarNoCache(tts: ProvedorTTS, storage: Storage, texto: string, caminho: string, localWav: string): Promise<void> {
+  const tmp = `${localWav}.orig`;
+  await tts.sintetizar(texto, tmp);
+  await padronizarParaCache(tmp, localWav);
+  await storage.salvar(localWav, caminho);
+}
+
+export async function padronizarParaCache(entrada: string, saidaWav: string): Promise<void> {
+  await ffmpeg(["-i", entrada, "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", saidaWav]);
 }

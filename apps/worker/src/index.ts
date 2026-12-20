@@ -5,7 +5,7 @@
  */
 import "./env";
 import { hostname } from "node:os";
-import { CANAL_FILA, concluirJob, criarConexao, expirarPedidos, falharJob, pegarProximoJob, type JobRender } from "@noel/db";
+import { CANAL_FILA, concluirJob, criarConexao, expirarPedidos, falharJob, pegarProximoJob, registrarCacheTTS, type JobRender } from "@noel/db";
 import type { Roteiro } from "@noel/core";
 import { renderizarPedido } from "./render/renderizar";
 import { carregarRoteiro } from "./roteiro";
@@ -40,10 +40,10 @@ async function processar(job: JobRender) {
     const r = await renderizarPedido(
       { nome: job.nomeCrianca, presenteador: job.presenteador ?? undefined, destino: `pedidos/${job.pedidoId}/video.mp4` },
       await roteiro(job.roteiroVersao),
-      { storage, tts },
+      { storage, tts, aoGerar: async (f) => void (await registrarCacheTTS(sql, { ...f, origem: "sob_demanda" })) },
     );
     await concluirJob(sql, job, { videoCaminho: r.caminho, duracaoMs: r.duracaoMs, tempoMs: r.tempoMs });
-    log("render:pronto", { pedido: job.pedidoId, tempoMs: r.tempoMs, slots: r.slots.map((s) => ({ id: s.slotId, cache: s.deCache, fallback: s.fallback })) });
+    log("render:pronto", { pedido: job.pedidoId, tempoMs: r.tempoMs, slots: r.slots.map((s) => ({ id: s.slotId, cache: s.deCache, voz: s.vozHash, fallback: s.fallback })) });
     // E6: enviar o e-mail "seu vídeo está pronto" com o link mágico.
   } catch (e) {
     const erro = e instanceof Error ? e.message : String(e);

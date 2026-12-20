@@ -86,7 +86,9 @@
     "narracaoMestre": "roteiros/v1/audio/narracao-mestre.wav",
     "trilha": "roteiros/v1/audio/trilha.wav",
     "efeitos": "roteiros/v1/audio/efeitos.wav",
-    "loudnessAlvoLufs": -16
+    "loudnessAlvoLufs": -16,
+    "vozMestre": null,
+    "vozesCompativeis": []
   },
   "master": "roteiros/v1/master.mp4",
   "slots": [

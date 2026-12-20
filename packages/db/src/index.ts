@@ -2,6 +2,7 @@ import postgres from "postgres";
 
 export * from "./pedidos";
 export * from "./fila";
+export * from "./tts-cache";
 
 /** Cliente Postgres compartilhado entre web e worker. */
 export function criarConexao(url = process.env.DATABASE_URL, opcoes: postgres.Options<Record<string, postgres.PostgresType>> = {}) {

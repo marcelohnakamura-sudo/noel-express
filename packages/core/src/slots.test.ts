@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { problemasDoRoteiro, textoDoSlot, type Roteiro, type Slot } from "./slots";
+import { conferirVoz, problemasDoRoteiro, textoDoSlot, vozesDoRoteiro, type Roteiro, type Slot } from "./slots";
 
 const slot: Slot = {
   id: "elogio", campo: "nome", inicioMs: 1000, duracaoMaxMs: 2000,
@@ -19,7 +19,7 @@ const base: Roteiro = {
     { id: "b", origem: "provisorio", arquivo: "b.mp4", duracaoMs: 5000, presentesEscondidos: 1, descricao: "" },
   ],
   contagemFalada: 3,
-  audio: { narracaoMestre: "n.wav", trilha: "t.wav", efeitos: "e.wav", loudnessAlvoLufs: -16 },
+  audio: { narracaoMestre: "n.wav", trilha: "t.wav", efeitos: "e.wav", loudnessAlvoLufs: -16, vozMestre: "api-1" },
   master: "m.mp4",
   slots: [slot],
 };
@@ -36,4 +36,16 @@ test("detecta contagem errada, slot fora do vídeo e campos nulos", () => {
   assert.ok(p.some((m) => m.includes("contagem falada")));
   assert.ok(p.some((m) => m.includes("termina depois")));
   assert.ok(p.some((m) => m.includes("x: janela incompleta")));
+});
+
+test("uma voz por vídeo: só a voz mestre, salvo compatíveis declaradas", () => {
+  assert.deepEqual(vozesDoRoteiro(base), ["api-1"]);
+  assert.equal(conferirVoz(base, "api-1"), null);
+  assert.match(conferirVoz(base, "local-1")!, /não é a voz mestre/);
+  const misto = { ...base, audio: { ...base.audio, vozesCompativeis: ["local-1"] } };
+  assert.deepEqual(vozesDoRoteiro(misto), ["api-1", "local-1"]);
+  assert.equal(conferirVoz(misto, "local-1"), null);
+  const semVoz = structuredClone(base) as unknown as { audio: Record<string, unknown> };
+  delete semVoz.audio.vozMestre;
+  assert.ok(problemasDoRoteiro(semVoz).some((m) => m.includes("vozMestre")));
 });

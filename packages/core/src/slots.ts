@@ -44,6 +44,17 @@ export interface Roteiro {
     trilha: string;
     efeitos: string;
     loudnessAlvoLufs: number;
+    /**
+     * vozHash do TTS que gravou a narração mestre (D-003: uma voz por vídeo).
+     * Ex.: "elevenlabs-3fa1c2…". O worker mostra o vozHash de cada provedor.
+     */
+    vozMestre: string;
+    /**
+     * Outras vozes cujos áudios em cache podem entrar nos slots deste roteiro,
+     * SÓ depois de aprovadas no teste de emenda mista (ex.: a voz local do banco
+     * inicial). Vazio = mistura proibida.
+     */
+    vozesCompativeis?: string[];
   };
   /** Caminho do master (vídeo sem áudio) no storage. */
   master: string;
@@ -78,6 +89,8 @@ export function problemasDoRoteiro(r: unknown): string[] {
     if (soma !== x.contagemFalada) p.push(`presentes escondidos (${soma}) ≠ contagem falada (${x.contagemFalada})`);
   }
   if (typeof x.master !== "string") p.push("caminho do master ausente");
+  if (!x.audio || typeof x.audio.vozMestre !== "string" || !x.audio.vozMestre) p.push("audio.vozMestre ausente (qual voz gravou a narração?)");
+  else if ((x.audio.vozesCompativeis ?? []).includes(x.audio.vozMestre)) p.push("vozesCompativeis repete a vozMestre");
   const total = Array.isArray(x.cenas) ? duracaoTotalMs(x as Roteiro) : 0;
   const ids = new Set<string>();
   for (const s of x.slots ?? []) {
@@ -96,4 +109,18 @@ export function textoDoSlot(slot: Slot, valores: Partial<Record<CampoSlot, strin
   const valor = valores[slot.campo]?.trim();
   if (!valor) return { texto: slot.fallback, fallback: true };
   return { texto: slot.modelo.replaceAll(`{${slot.campo}}`, valor), fallback: false };
+}
+
+/** Vozes cujos áudios podem entrar num vídeo deste roteiro, na ordem de preferência. */
+export function vozesDoRoteiro(r: Pick<Roteiro, "audio">): string[] {
+  return [r.audio.vozMestre, ...(r.audio.vozesCompativeis ?? [])];
+}
+
+/** Erro (texto) se o TTS configurado não puder gerar frases para este roteiro; null se pode. */
+export function conferirVoz(r: Pick<Roteiro, "roteiro" | "audio">, vozHash: string): string | null {
+  if (vozesDoRoteiro(r).includes(vozHash)) return null;
+  return (
+    `O TTS configurado (${vozHash}) não é a voz mestre do roteiro ${r.roteiro} (${r.audio.vozMestre}) ` +
+    `nem uma voz compatível aprovada. Gerar com ele colocaria outra voz no vídeo (D-003).`
+  );
 }

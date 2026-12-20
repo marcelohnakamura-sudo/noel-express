@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import {
   concluirJob, confirmarPagamento, criarPedido, expirarPedidos, falharJob,
-  pegarProximoJob, reenfileirar, registrarCobranca, registrarEvento, buscarPedido,
+  pegarProximoJob, reenfileirar, registrarCobranca, registrarEvento, buscarPedido, registrarCacheTTS, resumoCacheTTS,
 } from "./index";
 import { migrar } from "./migrar";
 
@@ -29,7 +29,7 @@ describe("banco (pedidos e fila)", { skip: !URL && "DATABASE_URL_TESTE não defi
     await admin.end();
     sql = postgres(URL!, { onnotice: () => {}, connection: { search_path: schema }, max: 12 });
     const aplicadas = await migrar(sql);
-    assert.ok(aplicadas.length >= 2);
+    assert.ok(aplicadas.length >= 3);
     assert.deepEqual(await migrar(sql), [], "segunda execução não reaplica nada");
   });
 
@@ -115,5 +115,13 @@ describe("banco (pedidos e fila)", { skip: !URL && "DATABASE_URL_TESTE não defi
     const pronto = (await buscarPedido(sql, id))!;
     assert.equal(pronto.status, "pronto");
     assert.equal(pronto.video_caminho, `pedidos/${id}/video.mp4`);
+  });
+
+  test("cache de TTS: registro idempotente e resumo por voz", async () => {
+    const r = { caminho: "tts-cache/local-1/dev/elogio/muito-bem-ana-x.wav", vozHash: "local-1", roteiroVersao: "dev", slotId: "elogio", campo: "nome", nomeChave: "ana", texto: "Muito bem, Ana!", origem: "pre_aquecido" as const };
+    assert.equal(await registrarCacheTTS(sql, r), true);
+    assert.equal(await registrarCacheTTS(sql, r), false);
+    await registrarCacheTTS(sql, { ...r, caminho: "tts-cache/local-1/dev/fim/x.wav", slotId: "fim" });
+    assert.deepEqual([...(await resumoCacheTTS(sql))], [{ voz_hash: "local-1", origem: "pre_aquecido", nomes: 1, audios: 2 }]);
   });
 });
