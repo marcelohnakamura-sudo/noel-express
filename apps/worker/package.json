@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "renderizar": "tsx src/cli/renderizar.ts",
+    "assets:provisorios": "tsx src/cli/assets-provisorios.ts",
+    "master:montar": "tsx src/cli/montar-master.ts",
+    "master:conferir": "tsx src/cli/conferir-master.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

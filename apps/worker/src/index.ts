@@ -10,6 +10,7 @@
  *
  * Implementação: etapas E1 (pipeline local) e E2 (TTS real + cache).
  */
+import "./env";
 import { STATUS_PEDIDO } from "@noel/core";
 
 const roteiro = process.env.ROTEIRO_VERSAO ?? "v1";

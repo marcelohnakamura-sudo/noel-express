@@ -135,7 +135,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 ### E1 — Pipeline local com assets provisórios *(20–21/12)*
 - `packages/core`: normalização e validação do nome (com testes), tipos do mapa de slots.
 - Worker em modo CLI: `pnpm --filter worker renderizar --nome "Maria Eduarda"` → lê master e stems provisórios (gerados por script: barras de cor + tom), resolve as frases-slot com o TTS falso, mixa e gera o MP4.
-- Script `scripts/montar-master` a partir do manifesto e `scripts/conferir-master` (durações, slots em silêncio).
+- `master:montar` a partir do manifesto e `master:conferir` (durações, formato, slots em silêncio, loudness da narração, contagem de presentes). ✔ feito em 20/12 — vídeo de 5 min em 1080p renderizado em ~9 s por pedido.
 - **Pronto quando:** o CLI gera um MP4 válido (H.264 + AAC, `faststart`) em menos de 30 s para um vídeo de 5 min; clipe longo cai no fallback; testes da normalização passam (nomes compostos, acentos, bloqueios).
 
 ### E2 — TTS real + cache *(21/12; depende da decisão de voz)*

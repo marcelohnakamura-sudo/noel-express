@@ -1,17 +1,85 @@
 {
   "roteiro": "v1",
   "status": "rascunho",
-  "formato": { "largura": null, "altura": null, "fps": 30, "observacao": "16:9 ou 9:16 — decisão do dono antes de gerar as cenas" },
+  "formato": {
+    "largura": null,
+    "altura": null,
+    "fps": 30,
+    "observacao": "16:9 ou 9:16 — decisão do dono antes de gerar as cenas"
+  },
   "cenas": [
-    { "id": "abertura", "origem": "seedance", "arquivo": "roteiros/v1/cenas/abertura.mp4", "duracaoMs": null, "presentesEscondidos": 0, "descricao": "Papai Noel na oficina fala com a câmera; sem nome (lábios sincronizados)" },
-    { "id": "chamado", "origem": "veo", "arquivo": "roteiros/v1/cenas/chamado.mp4", "duracaoMs": null, "presentesEscondidos": 0, "descricao": "Oficina bagunçada; narração chama a criança pelo nome e explica a missão" },
-    { "id": "caca-1", "origem": "a-definir", "arquivo": "roteiros/v1/cenas/caca-1.mp4", "duracaoMs": null, "presentesEscondidos": null, "descricao": "a definir" },
-    { "id": "caca-2", "origem": "a-definir", "arquivo": "roteiros/v1/cenas/caca-2.mp4", "duracaoMs": null, "presentesEscondidos": null, "descricao": "a definir" },
-    { "id": "caca-3", "origem": "a-definir", "arquivo": "roteiros/v1/cenas/caca-3.mp4", "duracaoMs": null, "presentesEscondidos": null, "descricao": "a definir" },
-    { "id": "caca-4", "origem": "a-definir", "arquivo": "roteiros/v1/cenas/caca-4.mp4", "duracaoMs": null, "presentesEscondidos": null, "descricao": "a definir" },
-    { "id": "caca-5", "origem": "a-definir", "arquivo": "roteiros/v1/cenas/caca-5.mp4", "duracaoMs": null, "presentesEscondidos": null, "descricao": "a definir" },
-    { "id": "caca-6", "origem": "a-definir", "arquivo": "roteiros/v1/cenas/caca-6.mp4", "duracaoMs": null, "presentesEscondidos": null, "descricao": "a definir (opcional: o roteiro aceita 5 a 7 cenas)" },
-    { "id": "fechamento", "origem": "seedance", "arquivo": "roteiros/v1/cenas/fechamento.mp4", "duracaoMs": null, "presentesEscondidos": 0, "descricao": "Papai Noel agradece e diz quantos presentes havia; sem nome com a boca visível" }
+    {
+      "id": "abertura",
+      "origem": "seedance",
+      "arquivo": "roteiros/v1/cenas/abertura.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": 0,
+      "descricao": "Papai Noel na oficina fala com a câmera; sem nome (lábios sincronizados)"
+    },
+    {
+      "id": "chamado",
+      "origem": "veo",
+      "arquivo": "roteiros/v1/cenas/chamado.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": 0,
+      "descricao": "Oficina bagunçada; narração chama a criança pelo nome e explica a missão"
+    },
+    {
+      "id": "caca-1",
+      "origem": "a-definir",
+      "arquivo": "roteiros/v1/cenas/caca-1.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": null,
+      "descricao": "a definir"
+    },
+    {
+      "id": "caca-2",
+      "origem": "a-definir",
+      "arquivo": "roteiros/v1/cenas/caca-2.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": null,
+      "descricao": "a definir"
+    },
+    {
+      "id": "caca-3",
+      "origem": "a-definir",
+      "arquivo": "roteiros/v1/cenas/caca-3.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": null,
+      "descricao": "a definir"
+    },
+    {
+      "id": "caca-4",
+      "origem": "a-definir",
+      "arquivo": "roteiros/v1/cenas/caca-4.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": null,
+      "descricao": "a definir"
+    },
+    {
+      "id": "caca-5",
+      "origem": "a-definir",
+      "arquivo": "roteiros/v1/cenas/caca-5.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": null,
+      "descricao": "a definir"
+    },
+    {
+      "id": "caca-6",
+      "origem": "a-definir",
+      "arquivo": "roteiros/v1/cenas/caca-6.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": null,
+      "descricao": "a definir (opcional: o roteiro aceita 5 a 7 cenas)"
+    },
+    {
+      "id": "fechamento",
+      "origem": "seedance",
+      "arquivo": "roteiros/v1/cenas/fechamento.mp4",
+      "duracaoMs": null,
+      "presentesEscondidos": 0,
+      "descricao": "Papai Noel agradece e diz quantos presentes havia; sem nome com a boca visível"
+    }
   ],
   "contagemFalada": null,
   "audio": {
@@ -20,11 +88,44 @@
     "efeitos": "roteiros/v1/audio/efeitos.wav",
     "loudnessAlvoLufs": -16
   },
+  "master": "roteiros/v1/master.mp4",
   "slots": [
-    { "id": "chamado-nome", "campo": "nome", "inicioMs": null, "duracaoMaxMs": null, "modelo": "{nome}!", "fallback": "Meu ajudante!", "alinhamento": "inicio" },
-    { "id": "elogio-meio", "campo": "nome", "inicioMs": null, "duracaoMaxMs": null, "modelo": "Muito bem, {nome}!", "fallback": "Muito bem, meu ajudante!", "alinhamento": "inicio" },
-    { "id": "presenteador", "campo": "presenteador", "inicioMs": null, "duracaoMaxMs": null, "modelo": "Um presente muito especial de {presenteador}.", "fallback": "Um presente muito especial para você.", "alinhamento": "inicio" },
-    { "id": "despedida-nome", "campo": "nome", "inicioMs": null, "duracaoMaxMs": null, "modelo": "Feliz Natal, {nome}!", "fallback": "Feliz Natal, meu ajudante!", "alinhamento": "centro" }
+    {
+      "id": "chamado-nome",
+      "campo": "nome",
+      "inicioMs": null,
+      "duracaoMaxMs": null,
+      "modelo": "{nome}!",
+      "fallback": "Meu ajudante!",
+      "alinhamento": "inicio"
+    },
+    {
+      "id": "elogio-meio",
+      "campo": "nome",
+      "inicioMs": null,
+      "duracaoMaxMs": null,
+      "modelo": "Muito bem, {nome}!",
+      "fallback": "Muito bem, meu ajudante!",
+      "alinhamento": "inicio"
+    },
+    {
+      "id": "presenteador",
+      "campo": "presenteador",
+      "inicioMs": null,
+      "duracaoMaxMs": null,
+      "modelo": "Um presente muito especial de {presenteador}.",
+      "fallback": "Um presente muito especial para você.",
+      "alinhamento": "inicio"
+    },
+    {
+      "id": "despedida-nome",
+      "campo": "nome",
+      "inicioMs": null,
+      "duracaoMaxMs": null,
+      "modelo": "Feliz Natal, {nome}!",
+      "fallback": "Feliz Natal, meu ajudante!",
+      "alinhamento": "centro"
+    }
   ],
   "validacao": "A soma de presentesEscondidos das cenas deve ser igual a contagemFalada (conferir-master)."
 }

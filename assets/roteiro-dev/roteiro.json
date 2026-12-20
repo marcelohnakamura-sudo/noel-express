@@ -1,0 +1,30 @@
+{
+  "roteiro": "dev",
+  "status": "provisorio",
+  "formato": { "largura": 1920, "altura": 1080, "fps": 30 },
+  "cenas": [
+    { "id": "abertura", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/abertura.mp4", "duracaoMs": 20000, "presentesEscondidos": 0, "descricao": "No lugar da abertura Seedance" },
+    { "id": "chamado", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/chamado.mp4", "duracaoMs": 20000, "presentesEscondidos": 0, "descricao": "Oficina; narração chama a criança" },
+    { "id": "caca-1", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/caca-1.mp4", "duracaoMs": 40000, "presentesEscondidos": 2, "descricao": "Cena de caça 1" },
+    { "id": "caca-2", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/caca-2.mp4", "duracaoMs": 40000, "presentesEscondidos": 2, "descricao": "Cena de caça 2" },
+    { "id": "caca-3", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/caca-3.mp4", "duracaoMs": 40000, "presentesEscondidos": 3, "descricao": "Cena de caça 3" },
+    { "id": "caca-4", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/caca-4.mp4", "duracaoMs": 40000, "presentesEscondidos": 2, "descricao": "Cena de caça 4" },
+    { "id": "caca-5", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/caca-5.mp4", "duracaoMs": 40000, "presentesEscondidos": 3, "descricao": "Cena de caça 5" },
+    { "id": "caca-6", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/caca-6.mp4", "duracaoMs": 40000, "presentesEscondidos": 2, "descricao": "Cena de caça 6" },
+    { "id": "fechamento", "origem": "provisorio", "arquivo": "roteiros/dev/cenas/fechamento.mp4", "duracaoMs": 20000, "presentesEscondidos": 0, "descricao": "No lugar do fechamento Seedance" }
+  ],
+  "contagemFalada": 14,
+  "audio": {
+    "narracaoMestre": "roteiros/dev/audio/narracao-mestre.wav",
+    "trilha": "roteiros/dev/audio/trilha.wav",
+    "efeitos": "roteiros/dev/audio/efeitos.wav",
+    "loudnessAlvoLufs": -16
+  },
+  "master": "roteiros/dev/master.mp4",
+  "slots": [
+    { "id": "chamado-nome", "campo": "nome", "inicioMs": 21000, "duracaoMaxMs": 1800, "modelo": "{nome}!", "fallback": "Meu ajudante!", "alinhamento": "inicio" },
+    { "id": "elogio-meio", "campo": "nome", "inicioMs": 150000, "duracaoMaxMs": 2600, "modelo": "Muito bem, {nome}!", "fallback": "Muito bem, meu ajudante!", "alinhamento": "inicio" },
+    { "id": "presenteador", "campo": "presenteador", "inicioMs": 225000, "duracaoMaxMs": 3500, "modelo": "Um presente muito especial de {presenteador}.", "fallback": "Um presente muito especial para você.", "alinhamento": "inicio" },
+    { "id": "despedida-nome", "campo": "nome", "inicioMs": 295000, "duracaoMaxMs": 2600, "modelo": "Feliz Natal, {nome}!", "fallback": "Feliz Natal, meu ajudante!", "alinhamento": "centro" }
+  ]
+}

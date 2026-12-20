@@ -1,0 +1,92 @@
+/**
+ * Render de um pedido (docs/ENTENDIMENTO.md, §4, etapa B, passos 3–8).
+ */
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { textoDoSlot, type CampoSlot, type Roteiro } from "@noel/core";
+import { ffmpeg, sondar } from "../ffmpeg";
+import type { Storage } from "../storage";
+import { resolverFrase, type ProvedorTTS } from "../tts";
+import { finalizarClipe, normalizarClipe } from "./clipe";
+import { argsMix, planejarEncaixe } from "./plano";
+
+export interface PedidoRender {
+  /** Nome já validado e normalizado (exibição), ex.: "Maria Eduarda". */
+  nome: string;
+  presenteador?: string;
+  /** Caminho de destino no storage, ex.: pedidos/<id>/video.mp4 */
+  destino: string;
+}
+
+export interface RelatorioSlot {
+  slotId: string;
+  texto: string;
+  deCache: boolean;
+  fallback: boolean;
+  atempo: number;
+}
+
+export interface ResultadoRender {
+  caminho: string;
+  duracaoMs: number;
+  tempoMs: number;
+  slots: RelatorioSlot[];
+}
+
+/** Tolerância entre a duração do vídeo final e a do master. */
+const TOLERANCIA_MS = 100;
+
+export async function renderizarPedido(
+  pedido: PedidoRender,
+  roteiro: Roteiro,
+  deps: { storage: Storage; tts: ProvedorTTS },
+): Promise<ResultadoRender> {
+  const t0 = performance.now();
+  const pasta = await mkdtemp(join(tmpdir(), "noel-render-"));
+  try {
+    const { storage, tts } = deps;
+    const local = (c: string) => storage.paraLocal(c, pasta);
+    const [master, narracao, trilha, efeitos] = await Promise.all([
+      local(roteiro.master), local(roteiro.audio.narracaoMestre), local(roteiro.audio.trilha), local(roteiro.audio.efeitos),
+    ]);
+
+    const valores: Partial<Record<CampoSlot, string>> = { nome: pedido.nome, presenteador: pedido.presenteador };
+    const relatorio: RelatorioSlot[] = [];
+    const clipes: { arquivo: string; inicioMs: number }[] = [];
+
+    for (const slot of roteiro.slots) {
+      let { texto, fallback } = textoDoSlot(slot, valores);
+      for (let tentativa = 0; ; tentativa++) {
+        const frase = await resolverFrase(tts, storage, { roteiro: roteiro.roteiro, slotId: slot.id, texto }, pasta);
+        const norm = await normalizarClipe(frase.arquivo, roteiro.audio.loudnessAlvoLufs, pasta, `${slot.id}-${tentativa}`);
+        const plano = planejarEncaixe(norm.duracaoMs, slot);
+        if (plano.acao === "fallback") {
+          if (fallback) throw new Error(`slot ${slot.id}: nem o fallback "${texto}" cabe em ${slot.duracaoMaxMs} ms — ajustar o roteiro`);
+          texto = slot.fallback;
+          fallback = true;
+          continue;
+        }
+        const arquivo = await finalizarClipe(norm.arquivo, plano.atempo, plano.duracaoFinalMs, pasta, `${slot.id}-${tentativa}`);
+        clipes.push({ arquivo, inicioMs: slot.inicioMs + plano.deslocamentoMs });
+        relatorio.push({ slotId: slot.id, texto, deCache: frase.deCache, fallback, atempo: plano.atempo });
+        break;
+      }
+    }
+
+    const saida = join(pasta, "video.mp4");
+    await ffmpeg(argsMix({ master, narracao, trilha, efeitos, clipes, saida }));
+
+    // Conferência da saída (passo 7)
+    const [info, infoMaster] = await Promise.all([sondar(saida), sondar(master)]);
+    if (info.video?.codec !== "h264" || info.audio?.codec !== "aac") throw new Error(`saída inválida: ${JSON.stringify(info)}`);
+    if (Math.abs(info.duracaoMs - infoMaster.duracaoMs) > TOLERANCIA_MS) {
+      throw new Error(`duração ${info.duracaoMs} ms difere do master (${infoMaster.duracaoMs} ms)`);
+    }
+
+    await storage.salvar(saida, pedido.destino);
+    return { caminho: pedido.destino, duracaoMs: info.duracaoMs, tempoMs: Math.round(performance.now() - t0), slots: relatorio };
+  } finally {
+    await rm(pasta, { recursive: true, force: true });
+  }
+}
