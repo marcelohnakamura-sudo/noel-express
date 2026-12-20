@@ -7,7 +7,7 @@
  */
 import "./env";
 import { CANAL_FILA, criarConexao, expirarPedidos, pegarProximoJob } from "@noel/db";
-import { log as logBase, processarJob, workerIdPadrao } from "./processar";
+import { agendarGenericos, log as logBase, processarJob, workerIdPadrao } from "./processar";
 import { criarStorage } from "./storage";
 import { criarTTSComStorage } from "./tts";
 
@@ -46,7 +46,11 @@ async function laco(n: number) {
 }
 
 await sql.listen(CANAL_FILA, acordarTodos);
-const expirar = setInterval(() => void expirarPedidos(sql).catch(() => {}), 60_000);
+// A cada minuto: expira Pix vencidos e agenda o vídeo genérico dos pedidos em erro há mais que o prazo (D-007).
+const expirar = setInterval(() => {
+  void expirarPedidos(sql).catch(() => {});
+  void agendarGenericos({ sql, storage, tts, workerId }).catch((e) => log("resgate:erro", { erro: String(e) }));
+}, 60_000);
 
 for (const sinal of ["SIGINT", "SIGTERM"] as const) {
   process.on(sinal, () => {

@@ -74,7 +74,7 @@ Passos:
 5. **Encaixa cada clipe no seu slot:**
    - corta silêncio do começo e do fim (`silenceremove`);
    - normaliza a loudness para o mesmo alvo da narração mestre (`loudnorm`, alvo único para todo o projeto, ex. −16 LUFS);
-   - se o clipe for **maior** que a janela: acelera até 1,15× (`atempo`); se ainda não couber, usa a **variante de fallback** do slot (ex. "Muito bem, meu ajudante!") e marca o pedido para revisão;
+   - se o clipe for **maior** que a janela: acelera até 1,15× (`atempo`); se ainda não couber, o pedido **falha e entra na escada de resgate da D-007** (aviso ao dono, resgate em até 2 h e, por último, o vídeo genérico com as variantes de fallback, com aviso ao cliente). *(Antes da D-007: usava a variante de fallback em silêncio.)*
    - se for **menor**: centraliza (ou alinha à esquerda, conforme o mapa) e completa com silêncio;
    - fade de 10–20 ms nas bordas para não estalar.
 6. **Mixa e junta** (comando validado no teste desta sessão, simplificado):

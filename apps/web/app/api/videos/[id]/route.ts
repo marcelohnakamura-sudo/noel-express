@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
-import { buscarPedidoDoEmail } from "@noel/db";
+import { buscarPedidoDoEmail, videoDisponivel } from "@noel/db";
 import { emailDaSessao } from "@/lib/auth";
 import { db } from "@/lib/servidor";
 import { arquivoLocal, linkAssinado, nomeDoArquivo, storageEmDisco } from "@/lib/videos";
@@ -17,7 +17,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!email) return NextResponse.json({ erro: "faça login" }, { status: 401 });
   const { id } = await ctx.params;
   const p = await buscarPedidoDoEmail(db(), id, email);
-  if (!p || p.status !== "pronto" || !p.video_caminho) return NextResponse.json({ erro: "vídeo não encontrado" }, { status: 404 });
+  if (!p || !videoDisponivel(p) || !p.video_caminho) return NextResponse.json({ erro: "vídeo não encontrado" }, { status: 404 });
   const baixar = new URL(req.url).searchParams.get("baixar") === "1";
   const nome = nomeDoArquivo(p.nome_crianca);
 

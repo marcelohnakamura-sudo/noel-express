@@ -10,6 +10,7 @@ import {
   concluirJob, confirmarPagamento, criarPedido, expirarPedidos, falharJob,
   pegarProximoJob, reenfileirar, registrarCobranca, registrarEvento, buscarPedido, registrarCacheTTS, resumoCacheTTS,
   listarPedidosDoEmail, buscarPedidoDoEmail, travaPostgres,
+  agendarGenericosVencidos, avisosPendentes, listarParaResgate, registrarEscolhaCliente, videoDisponivel,
 } from "./index";
 import { migrar } from "./migrar";
 
@@ -116,6 +117,71 @@ describe("banco (pedidos e fila)", { skip: !URL && "DATABASE_URL_TESTE não defi
     const pronto = (await buscarPedido(sql, id))!;
     assert.equal(pronto.status, "pronto");
     assert.equal(pronto.video_caminho, `pedidos/${id}/video.mp4`);
+  });
+
+  test("D-007: falha definitiva vai direto para erro, com aviso ao dono e prazo de resgate", async () => {
+    await sql`update jobs_render set concluido_em = now()`;
+    const { id, txid } = await novoPedidoPendente();
+    await confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: txid, valorCentavos: 1490 });
+    const job = (await pegarProximoJob(sql, "w1"))!;
+    assert.equal(job.generico, false);
+    assert.equal(await falharJob(sql, job, "nome não cabe", 3, { definitivo: true }), "erro", "sem novas tentativas");
+    const [p] = await sql<{ status: string; erro_em: Date | null }[]>`select status, erro_em from pedidos where id = ${id}`;
+    assert.equal(p!.status, "erro");
+    assert.ok(p!.erro_em, "começa o prazo de resgate");
+    const avisos = (await avisosPendentes(sql)).filter((a) => a.pedido_id === id);
+    assert.deepEqual(avisos.map((a) => [a.tipo, a.detalhe]), [["dono_pedido_erro", "nome não cabe"]]);
+    assert.ok((await listarParaResgate(sql)).some((r) => r.id === id && r.status === "erro" && !r.generico_tentado));
+  });
+
+  test("D-007: vídeo genérico depois do prazo, escolha do cliente e resgate com o nome", async () => {
+    await sql`update jobs_render set concluido_em = now()`;
+    const { id, txid } = await novoPedidoPendente();
+    await confirmarPagamento(sql, { pedidoId: id, provedor: "falso", idExterno: txid, valorCentavos: 1490 });
+    await falharJob(sql, (await pegarProximoJob(sql, "w1"))!, "modelo caiu", 1);
+    assert.equal(await reenfileirar(sql, id, { generico: true }), true, "manual: genérico na hora (pedidos:generico)");
+    // desfaz o manual para testar o automático
+    await sql`delete from jobs_render where pedido_id = ${id} and generico`;
+    await sql`update pedidos set status = 'erro' where id = ${id}`;
+
+    assert.deepEqual(await agendarGenericosVencidos(sql, 120), [], "dentro do prazo, nada");
+    await sql`update pedidos set erro_em = now() - interval '121 minutes' where id = ${id}`;
+    assert.deepEqual(await agendarGenericosVencidos(sql, 0), [], "prazo 0 = só manual");
+    assert.deepEqual(await agendarGenericosVencidos(sql, 120), [id]);
+    assert.deepEqual(await agendarGenericosVencidos(sql, 120), [], "uma vez só");
+
+    const g = (await pegarProximoJob(sql, "w1"))!;
+    assert.equal(g.generico, true);
+    await concluirJob(sql, g, { videoCaminho: `pedidos/${id}/video.mp4`, duracaoMs: 300000, tempoMs: 9000 });
+    let c = (await buscarPedidoDoEmail(sql, id, "pai@exemplo.com"))!;
+    assert.equal(c.entrega, "generica");
+    assert.equal(videoDisponivel(c), true);
+    assert.ok((await avisosPendentes(sql)).some((a) => a.pedido_id === id && a.tipo === "cliente_video_generico"));
+    assert.equal(await reenfileirar(sql, id, { generico: true }), false, "genérico só para pedido em erro");
+
+    assert.equal(await registrarEscolhaCliente(sql, { pedidoId: id, email: "outra@exemplo.com", escolha: "reembolso" }), false, "só o dono do e-mail");
+    assert.equal(await registrarEscolhaCliente(sql, { pedidoId: id, email: "PAI@exemplo.com", escolha: "reenvio" }), true);
+    assert.equal(await registrarEscolhaCliente(sql, { pedidoId: id, email: "pai@exemplo.com", escolha: "reembolso" }), false, "uma vez só");
+    assert.ok((await avisosPendentes(sql)).some((a) => a.pedido_id === id && a.tipo === "dono_escolha_cliente" && a.detalhe === "reenvio"));
+
+    // Resgate: o vídeo genérico continua disponível enquanto a versão com o nome é refeita.
+    assert.equal(await reenfileirar(sql, id), true);
+    c = (await buscarPedidoDoEmail(sql, id, "pai@exemplo.com"))!;
+    assert.equal(c.status, "na_fila");
+    assert.equal(videoDisponivel(c), true);
+    const r = (await pegarProximoJob(sql, "w1"))!;
+    assert.equal(r.generico, false);
+    await concluirJob(sql, r, { videoCaminho: `pedidos/${id}/video.mp4`, duracaoMs: 300000, tempoMs: 9000 });
+    c = (await buscarPedidoDoEmail(sql, id, "pai@exemplo.com"))!;
+    assert.equal(c.entrega, "personalizada");
+    assert.ok((await avisosPendentes(sql)).some((a) => a.pedido_id === id && a.tipo === "cliente_video_com_nome"));
+    assert.equal(await registrarEscolhaCliente(sql, { pedidoId: id, email: "pai@exemplo.com", escolha: "reembolso" }), false);
+  });
+
+  test("D-007: pedido sem vídeo e fora do pronto não fica disponível", () => {
+    assert.equal(videoDisponivel({ status: "na_fila", video_caminho: "x", entrega: "personalizada" }), false);
+    assert.equal(videoDisponivel({ status: "erro", video_caminho: null, entrega: "generica" }), false);
+    assert.equal(videoDisponivel({ status: "pronto", video_caminho: "x", entrega: "personalizada" }), true);
   });
 
   test("cache de TTS: registro idempotente e resumo por voz", async () => {

@@ -141,7 +141,7 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - `packages/core`: normalização e validação do nome (com testes), tipos do mapa de slots.
 - Worker em modo CLI: `pnpm --filter worker renderizar --nome "Maria Eduarda"` → lê master e stems provisórios (gerados por script: barras de cor + tom), resolve as frases-slot com o TTS falso, mixa e gera o MP4.
 - `master:montar` a partir do manifesto e `master:conferir` (durações, formato, slots em silêncio, loudness da narração, contagem de presentes). ✔ feito em 20/12 — vídeo de 5 min em 1080p renderizado em ~9 s por pedido.
-- **Pronto quando:** o CLI gera um MP4 válido (H.264 + AAC, `faststart`) em menos de 30 s para um vídeo de 5 min; clipe longo cai no fallback; testes da normalização passam (nomes compostos, acentos, bloqueios).
+- **Pronto quando:** o CLI gera um MP4 válido (H.264 + AAC, `faststart`) em menos de 30 s para um vídeo de 5 min; clipe longo cai no fallback (desde a D-007: clipe longo vira falha e entra na escada de resgate); testes da normalização passam (nomes compostos, acentos, bloqueios).
 
 ### E2 — Nomes com clonagem local por referência + cache *(21–22/12; depende da narração premium, D-004)*
 - **Modelo:** TTS local que clona a voz a partir de um **áudio de referência** extraído da própria narração premium. Recomendação e justificativa em `scripts/tts-local/README.md` (Chatterbox Multilingual como principal; Kokoro com conversor de timbre como plano B).
@@ -187,11 +187,12 @@ Só o que é preciso para um pai pagar e a criança receber o vídeo, com segura
 - **Pronto quando:** em **sandbox**, pagamento → `pronto` sem intervenção humana; webhook repetido ou fora de ordem não gera dois renders; Pix não pago expira; conciliação manual pelo painel funciona.
 
 ### E6 — Entrega: página do vídeo, e-mail e "meus vídeos" *(22/12)*
-- E-mail "seu vídeo está pronto" com link para o "meus vídeos"; **entrar por código de 6 dígitos (Supabase Auth)**; lista de vídeos do e-mail; player e botão de baixar por **link assinado do Supabase Storage** (validade curta).
+- E-mail "seu vídeo está pronto" com link para o "meus vídeos"; os e-mails da D-007 (aviso ao dono de pedido em erro, vídeo genérico ao cliente, escolha do cliente, vídeo com o nome pronto) saem da fila `avisos` do banco; **entrar por código de 6 dígitos (Supabase Auth)**; lista de vídeos do e-mail; player e botão de baixar por **link assinado do Supabase Storage** (validade curta).
 - **Pronto quando:** do pagamento ao e-mail em menos de 3 minutos (com cache quente); o vídeo toca no Safari iOS e no Chrome Android; o download funciona no celular; link de outro cliente não abre.
 
 ### E7 — Painel interno *(22–23/12)*
 - `/painel` com senha: pedidos por status, detalhe, "renderizar de novo", ouvir o áudio do nome, cadastrar pronúncia, marcar cache como revisado.
+- **D-007 (escada de resgate):** lista "em erro" com o tempo desde o pagamento e o prazo de resgate (2 h); ações "renderizar de novo" e "entregar vídeo genérico agora"; escolha do cliente (reenvio ou reembolso) e avisos pendentes. ✔ 20/12, já no banco e na linha de comando (`pedidos:erro`, `pedidos:resgatar`, `pedidos:generico`); falta a tela.
 - **Pronto quando:** um pedido em `erro` pode ser corrigido e reentregue pelo celular do operador, sem acessar o servidor.
 
 ### E8 — Go-live *(23/12; só com aprovação expressa do dono)*

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { listarPedidosDoEmail, type PedidoDoCliente } from "@noel/db";
+import { listarPedidosDoEmail, videoDisponivel, type PedidoDoCliente } from "@noel/db";
 import { emailDaSessao } from "@/lib/auth";
 import { db } from "@/lib/servidor";
 import { acaoSair } from "../entrar/acoes";
@@ -49,8 +49,8 @@ export default async function MeusVideos() {
                   <span className="truncate text-lg font-semibold">Vídeo de {p.nome_crianca}</span>
                   <span className="text-sm text-neutral-600">{p.criado_em.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
                 </span>
-                <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium ${p.status === "pronto" ? "bg-noel-verde/10 text-noel-verde" : "bg-amber-50 text-amber-900"}`}>
-                  {ROTULO[p.status] ?? p.status}
+                <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium ${videoDisponivel(p) ? "bg-noel-verde/10 text-noel-verde" : "bg-amber-50 text-amber-900"}`}>
+                  {p.entrega === "generica" && p.video_caminho && !p.escolha_cliente ? "Pronto · veja o aviso" : p.entrega === "generica" && p.video_caminho ? "Pronto" : (ROTULO[p.status] ?? p.status)}
                 </span>
               </Link>
             </li>

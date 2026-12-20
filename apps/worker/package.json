@@ -18,7 +18,10 @@
     "teste-emenda": "tsx src/cli/teste-emenda.ts",
     "cache:pre-aquecer": "tsx src/cli/cache-pre-aquecer.ts",
     "nomes:ibge": "tsx src/cli/nomes-ibge.ts",
-    "storage:enviar": "tsx src/cli/storage-enviar.ts"
+    "storage:enviar": "tsx src/cli/storage-enviar.ts",
+    "pedidos:erro": "tsx src/cli/pedidos-resgate.ts listar",
+    "pedidos:resgatar": "tsx src/cli/pedidos-resgate.ts resgatar",
+    "pedidos:generico": "tsx src/cli/pedidos-resgate.ts generico"
   },
   "dependencies": {
     "@noel/core": "workspace:*",

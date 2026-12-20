@@ -39,7 +39,7 @@ No Mac, na raiz do repositório:
 DATABASE_URL='postgresql://postgres.<ref>:<senha>@<host-do-pooler>:5432/postgres' pnpm --filter @noel/db migrar
 ```
 
-A migração `0004_supabase_rls.sql` liga o **RLS em todas as tabelas**, tira todo acesso do papel `anon` e deixa o papel `authenticated` ler **só o próprio cliente e os próprios pedidos** (pelo e-mail do login). Conferir no *Table Editor* que todas as tabelas aparecem com "RLS enabled".
+A migração `0004_supabase_rls.sql` liga o **RLS em todas as tabelas** (a `0005_resgate.sql`, da D-007, liga também na tabela nova `avisos`), tira todo acesso do papel `anon` e deixa o papel `authenticated` ler **só o próprio cliente e os próprios pedidos** (pelo e-mail do login). Conferir no *Table Editor* que todas as tabelas aparecem com "RLS enabled".
 
 ### 1.3 Storage: bucket privado
 1. *Storage → New bucket*: nome **`noel`**, **Public desligado**.
@@ -244,7 +244,7 @@ curl -s https://<url-do-servico>/saude
 curl -s -X POST -H "Authorization: Bearer $WORKER_TOKEN" https://<url-do-servico>/varrer
 ```
 
-A resposta da varredura mostra `processados`, `prontos`, `erros` e `motivoParada`.
+A resposta da varredura mostra `processados`, `prontos`, `erros`, `motivoParada` e `genericos` (vídeos genéricos agendados pela D-007).
 
 ### 3.6 Voz dos nomes no Cloud Run (D-006)
 - **Nome do banco** (pré-aquecido no Mac e enviado no passo 1.6): sai direto do cache, sem rodar o modelo.
@@ -253,7 +253,8 @@ A resposta da varredura mostra `processados`, `prontos`, `erros` e `motivoParada
 - **Conferir no primeiro deploy** (o log mostra `render:pronto` com os slots `cache: false`):
   - tempo do primeiro pedido com nome novo numa instância fria;
   - memória máxima da instância (*Metrics* do serviço), que deve ficar abaixo de 12 GiB (pico medido do modelo: 6,9 GB).
-- Se a geração falhar: o pedido tenta 3 vezes e vai para "erro". O que fazer depois é a proposta P-001 em `docs/PROPOSTAS.md`, **para decisão do dono**.
+- **Se a geração falhar (D-007):** o pedido tenta 3 vezes (nome longo demais vai direto) e vai para "erro", com aviso ao dono (log `aviso:dono_pedido_erro` e fila `avisos`). O dono tem **2 h** para resgatar (`pnpm --filter @noel/worker pedidos:erro` e `pedidos:resgatar <id>`, com o `DATABASE_URL` de produção). Passado o prazo, a varredura entrega o **vídeo genérico** e o cliente escolhe em "meus vídeos" entre o reenvio com o nome e o reembolso (feito no painel do Mercado Pago). O prazo é `RESGATE_PRAZO_MIN` (padrão 120; `0` = genérico só manual). Detalhes em `docs/PROPOSTAS.md`, P-001, "Como ficou".
+- **Enquanto não houver e-mail transacional**, os avisos ficam na fila `avisos` e no log. Para saber de um pedido em erro sem olhar o log, rode `pedidos:erro` ao menos 2× por dia (E9).
 - A trava contra voz de teste continua: o worker se recusa a subir com `TTS_PROVEDOR=falso` em produção (`WORKER_PERMITIR_TTS_FALSO=1` só em ensaio). A imagem já vem com `TTS_PROVEDOR=local`.
 
 ---

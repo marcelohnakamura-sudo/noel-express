@@ -6,6 +6,7 @@
  */
 import type postgres from "postgres";
 import type { StatusPedido } from "@noel/core";
+import { registrarAviso } from "./fila";
 
 type Sql = postgres.Sql | postgres.TransactionSql;
 
@@ -72,6 +73,18 @@ export interface PedidoDoCliente {
   status: StatusPedido;
   video_caminho: string | null;
   criado_em: Date;
+  /** D-007: "generica" = entregue com a saudação genérica, sem o nome. */
+  entrega: "personalizada" | "generica";
+  escolha_cliente: "reenvio" | "reembolso" | null;
+}
+
+/**
+ * O cliente pode assistir? Pronto, ou já entregue com o vídeo genérico (D-007): esse continua
+ * disponível enquanto a versão com o nome é refeita, e mesmo se o resgate falhar (o arquivo só é
+ * substituído quando o novo render termina).
+ */
+export function videoDisponivel(p: Pick<PedidoDoCliente, "status" | "video_caminho" | "entrega">): boolean {
+  return !!p.video_caminho && (p.status === "pronto" || p.entrega === "generica");
 }
 
 /**
@@ -81,7 +94,7 @@ export interface PedidoDoCliente {
  */
 export async function listarPedidosDoEmail(sql: Sql, email: string): Promise<PedidoDoCliente[]> {
   return sql<PedidoDoCliente[]>`
-    select p.id, p.nome_crianca, p.status, p.video_caminho, p.criado_em
+    select p.id, p.nome_crianca, p.status, p.video_caminho, p.criado_em, p.entrega, p.escolha_cliente
     from pedidos p join clientes c on c.id = p.cliente_id
     where lower(c.email) = ${email.trim().toLowerCase()} and p.status <> 'aguardando_pagamento' and p.status <> 'expirado'
     order by p.criado_em desc
@@ -92,10 +105,32 @@ export async function listarPedidosDoEmail(sql: Sql, email: string): Promise<Ped
 export async function buscarPedidoDoEmail(sql: Sql, id: string, email: string): Promise<PedidoDoCliente | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [p] = await sql<PedidoDoCliente[]>`
-    select p.id, p.nome_crianca, p.status, p.video_caminho, p.criado_em
+    select p.id, p.nome_crianca, p.status, p.video_caminho, p.criado_em, p.entrega, p.escolha_cliente
     from pedidos p join clientes c on c.id = p.cliente_id
     where p.id = ${id} and lower(c.email) = ${email.trim().toLowerCase()}`;
   return p ?? null;
+}
+
+/**
+ * D-007: escolha do cliente diante do vídeo genérico (reenvio com o nome ou reembolso).
+ * Só o dono do e-mail, só uma vez e só em pedido entregue com o vídeo genérico. Gera aviso ao dono.
+ */
+export async function registrarEscolhaCliente(
+  sql: postgres.Sql,
+  a: { pedidoId: string; email: string; escolha: "reenvio" | "reembolso" },
+): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(a.pedidoId) || !["reenvio", "reembolso"].includes(a.escolha)) return false;
+  return sql.begin(async (tx) => {
+    const r = await tx`
+      update pedidos p set escolha_cliente = ${a.escolha}, escolha_em = now(), atualizado_em = now()
+      from clientes c
+      where p.id = ${a.pedidoId} and c.id = p.cliente_id and lower(c.email) = ${a.email.trim().toLowerCase()}
+        and p.entrega = 'generica' and p.escolha_cliente is null
+      returning p.id`;
+    if (r.length !== 1) return false;
+    await registrarAviso(tx, a.pedidoId, "dono_escolha_cliente", a.escolha);
+    return true;
+  });
 }
 
 /** Registra uma notificação recebida. false = já tinha sido recebida (reentrega do provedor). */

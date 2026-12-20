@@ -17,6 +17,24 @@ export interface PedidoRender {
   presenteador?: string;
   /** Caminho de destino no storage, ex.: pedidos/<id>/video.mp4 */
   destino: string;
+  /**
+   * D-007, último recurso: vídeo só com as frases genéricas do roteiro, sem nenhum nome.
+   * Não depende do modelo de nomes (as frases genéricas estão no banco de áudios).
+   */
+  generico?: boolean;
+}
+
+/**
+ * D-007: o nome gerado não cabe no slot, nem acelerado. Tentar de novo daria o mesmo resultado
+ * (o áudio já está no cache): o pedido vai direto para "erro" e entra na escada de resgate.
+ * Antes da D-007, o slot usava a frase genérica em silêncio.
+ */
+export class ErroNomeNaoCabe extends Error {
+  readonly definitivo = true;
+  constructor(readonly slotId: string, readonly duracaoMs: number, readonly duracaoMaxMs: number) {
+    super(`slot ${slotId}: o nome gerado (${duracaoMs} ms) não cabe em ${duracaoMaxMs} ms nem acelerado — resgate (D-007)`);
+    this.name = "ErroNomeNaoCabe";
+  }
 }
 
 export interface RelatorioSlot {
@@ -59,35 +77,30 @@ export async function renderizarPedido(
       local(roteiro.master), local(roteiro.audio.narracaoMestre), local(roteiro.audio.trilha), local(roteiro.audio.efeitos),
     ]);
 
-    const valores: Partial<Record<CampoSlot, string>> = { nome: pedido.nome, presenteador: pedido.presenteador };
+    const valores: Partial<Record<CampoSlot, string>> = pedido.generico ? {} : { nome: pedido.nome, presenteador: pedido.presenteador };
     const relatorio: RelatorioSlot[] = [];
     const clipes: { arquivo: string; inicioMs: number }[] = [];
 
     for (const slot of roteiro.slots) {
-      let { texto, fallback } = textoDoSlot(slot, valores);
-      for (let tentativa = 0; ; tentativa++) {
-        // Cache miss (nome novo, D-006): gera aqui mesmo, uma vez só (trava entre instâncias).
-        const frase = await resolverFrase(tts, storage, { roteiro: roteiro.roteiro, slotId: slot.id, texto }, pasta, vozes, { trava: deps.trava });
-        if (!frase.deCache && deps.aoGerar) {
-          const valor = fallback ? null : valores[slot.campo];
-          await deps.aoGerar({
-            caminho: frase.caminho, vozHash: frase.vozHash, roteiroVersao: roteiro.roteiro, slotId: slot.id,
-            campo: slot.campo, nomeChave: valor ? chaveDoNome(valor) : null, texto,
-          }).catch(() => {}); // o índice do cache nunca derruba um render
-        }
-        const norm = await normalizarClipe(frase.arquivo, roteiro.audio.loudnessAlvoLufs, pasta, `${slot.id}-${tentativa}`, roteiro.audio.cadeiaVoz);
-        const plano = planejarEncaixe(norm.duracaoMs, slot);
-        if (plano.acao === "fallback") {
-          if (fallback) throw new Error(`slot ${slot.id}: nem o fallback "${texto}" cabe em ${slot.duracaoMaxMs} ms — ajustar o roteiro`);
-          texto = slot.fallback;
-          fallback = true;
-          continue;
-        }
-        const arquivo = await finalizarClipe(norm.arquivo, plano.atempo, plano.duracaoFinalMs, pasta, `${slot.id}-${tentativa}`);
-        clipes.push({ arquivo, inicioMs: slot.inicioMs + plano.deslocamentoMs });
-        relatorio.push({ slotId: slot.id, texto, deCache: frase.deCache, vozHash: frase.vozHash, fallback, atempo: plano.atempo });
-        break;
+      const { texto, fallback } = textoDoSlot(slot, valores);
+      // Cache miss (nome novo, D-006): gera aqui mesmo, uma vez só (trava entre instâncias).
+      const frase = await resolverFrase(tts, storage, { roteiro: roteiro.roteiro, slotId: slot.id, texto }, pasta, vozes, { trava: deps.trava });
+      if (!frase.deCache && deps.aoGerar) {
+        const valor = fallback ? null : valores[slot.campo];
+        await deps.aoGerar({
+          caminho: frase.caminho, vozHash: frase.vozHash, roteiroVersao: roteiro.roteiro, slotId: slot.id,
+          campo: slot.campo, nomeChave: valor ? chaveDoNome(valor) : null, texto,
+        }).catch(() => {}); // o índice do cache nunca derruba um render
       }
+      const norm = await normalizarClipe(frase.arquivo, roteiro.audio.loudnessAlvoLufs, pasta, slot.id, roteiro.audio.cadeiaVoz);
+      const plano = planejarEncaixe(norm.duracaoMs, slot);
+      if (plano.acao === "fallback") {
+        if (fallback) throw new Error(`slot ${slot.id}: nem o fallback "${texto}" cabe em ${slot.duracaoMaxMs} ms — ajustar o roteiro`);
+        throw new ErroNomeNaoCabe(slot.id, norm.duracaoMs, slot.duracaoMaxMs);
+      }
+      const arquivo = await finalizarClipe(norm.arquivo, plano.atempo, plano.duracaoFinalMs, pasta, slot.id);
+      clipes.push({ arquivo, inicioMs: slot.inicioMs + plano.deslocamentoMs });
+      relatorio.push({ slotId: slot.id, texto, deCache: frase.deCache, vozHash: frase.vozHash, fallback, atempo: plano.atempo });
     }
 
     const saida = join(pasta, "video.mp4");
